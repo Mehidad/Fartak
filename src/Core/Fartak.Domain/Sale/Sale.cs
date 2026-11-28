@@ -213,6 +213,7 @@ namespace Fartak.Domain.Sale
             if (newAllocatedRial is not null && newAllocatedRial.Value < 0)
                 return Result.Failure(SaleErrors.InvalidAllocatedRial);
 
+            var oldAllocatedKg = allocation.AllocatedKg;
             var oldAllocatedRial = allocation.AllocatedRial;
             allocation.SetRial(newAllocatedRial);
 
@@ -220,7 +221,7 @@ namespace Fartak.Domain.Sale
                 Id.Value,
                 allocation.Id.Value,
                 allocation.CaseId.Value,
-                allocation.AllocatedKg,
+                oldAllocatedKg,
                 allocation.AllocatedKg,
                 allocation.AllocatedRial));
 
@@ -242,9 +243,87 @@ namespace Fartak.Domain.Sale
             AddDomainEvent(new SalePricingUpdatedEvent(
                 Id.Value,
                 oldPricePerKgRial,
-                oldPricePerKgRial == PricePerKgRial ? PricePerKgRial : PricePerKgRial,
-                TotalRial,
-                newPricePerKgRial));
+                newPricePerKgRial,
+                TotalRial));
+
+            return Result.Success();
+        }
+
+        // به‌روزرسانی ناخالص فروش کل لات — با null قابل پاک‌سازی است
+        public Result UpdateTotal(long? newTotalRial)
+        {
+            if (newTotalRial is not null && newTotalRial.Value < 0)
+                return Result.Failure(SaleErrors.InvalidTotal);
+
+            if (newTotalRial == TotalRial)
+                return Result.Success();
+
+            var oldTotalRial = TotalRial;
+            TotalRial = newTotalRial;
+
+            AddDomainEvent(new SaleTotalUpdatedEvent(
+                Id.Value,
+                oldTotalRial,
+                newTotalRial));
+
+            return Result.Success();
+        }
+
+        // به‌روزرسانی خریدار لات — با null قابل پاک‌سازی است
+        public Result SetBuyer(string? buyerTitle)
+        {
+            var normalizedBuyerTitle = buyerTitle?.Trim();
+            if (normalizedBuyerTitle is not null && normalizedBuyerTitle.Length > MaxBuyerTitleLength)
+                return Result.Failure(SaleErrors.BuyerTitleTooLong(normalizedBuyerTitle.Length));
+
+            if (normalizedBuyerTitle == BuyerTitle)
+                return Result.Success();
+
+            var oldBuyerTitle = BuyerTitle;
+            BuyerTitle = normalizedBuyerTitle;
+
+            AddDomainEvent(new SaleBuyerSetEvent(
+                Id.Value,
+                oldBuyerTitle,
+                normalizedBuyerTitle));
+
+            return Result.Success();
+        }
+
+        // به‌روزرسانی درجهٔ کیفی تجمیعی لات — با null قابل پاک‌سازی است
+        public Result SetGrade(string? gradeTitle)
+        {
+            var normalizedGradeTitle = gradeTitle?.Trim();
+            if (normalizedGradeTitle is not null && normalizedGradeTitle.Length > MaxGradeTitleLength)
+                return Result.Failure(SaleErrors.GradeTitleTooLong(normalizedGradeTitle.Length));
+
+            if (normalizedGradeTitle == GradeTitle)
+                return Result.Success();
+
+            var oldGradeTitle = GradeTitle;
+            GradeTitle = normalizedGradeTitle;
+
+            AddDomainEvent(new SaleGradeSetEvent(
+                Id.Value,
+                oldGradeTitle,
+                normalizedGradeTitle));
+
+            return Result.Success();
+        }
+
+        public Result SetNote(string? note)
+        {
+            var trimmedNote = note?.Trim();
+            if (trimmedNote is not null && trimmedNote.Length > MaxNoteLength)
+                return Result.Failure(SaleErrors.NoteTooLong);
+
+            var oldNote = Note;
+            Note = trimmedNote;
+
+            AddDomainEvent(new SaleNoteChangedEvent(
+                Id.Value,
+                oldNote,
+                trimmedNote));
 
             return Result.Success();
         }
