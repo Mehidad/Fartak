@@ -10,11 +10,15 @@ using Fartak.Domain.InsurancePolicy.Events;
 
 namespace Fartak.Domain.InsurancePolicy
 {
-    // بیمه‌نامهٔ محصول (جدول insurance_policies) — پوشش بیمه‌ای هر پرونده؛
-    // در فاز بعد به API شرکت بیمه وصل می‌شود (اسکیما v0.9).
+    // بیمه‌نامهٔ محصول (جدول insurance_policies) — بیمه‌کردن محصول پرونده؛
+    // طبق کامنت اسکیما: در فاز بعد به API شرکت بیمه وصل می‌شود.
     //
-    // چرخهٔ حیات با lookup مدیریت می‌شود (domain=insurance_status) — الگوی Payment؛
-    // اعتبارسنجی گذارها با کد وضعیت در لایه Application انجام می‌شود.
+    // invariant دامنه: اگر تاریخ شروع و پایان پوشش هر دو ثبت شده باشند،
+    // پایان نمی‌تواند قبل از شروع باشد (InvalidCoverageRange).
+    // حق بیمه اختیاری است؛ وقتی ثبت می‌شود نمی‌تواند منفی باشد.
+    //
+    // چرخهٔ حیات با lookup مدیریت می‌شود (domain=insurance_status) — الگوی VisitSchedule/Payment؛
+    // اعتبارسنجی گذارها با کد وضعیت در لایه Application انجام می‌شود و تجمع فقط LookupId نگه می‌دارد.
     //
     // طبق قاعده timestamp/is_active: UpdatedAt نگه می‌شود (created_at دارد)؛
     // is_active نداریم → Activate/Deactivate ندارد.
@@ -24,14 +28,14 @@ namespace Fartak.Domain.InsurancePolicy
         public const int MaxCompanyNameLength = 120;    // varchar(120) NOT NULL
         public const int MaxPolicyNoLength = 60;        // varchar(60) NOT NULL
 
-        public CaseId CaseId { get; private set; }                 // پروندهٔ بیمه‌شده
-        public string CompanyName { get; private set; }            // نام شرکت بیمه
-        public string PolicyNo { get; private set; }               // شماره بیمه‌نامه
-        public DateTime? CoverageStart { get; private set; }       // شروع پوشش (date)
-        public DateTime? CoverageEnd { get; private set; }         // پایان پوشش (date)
-        public long? PremiumRial { get; private set; }             // حق بیمه (ریال) — >= 0
-        public LookupId StatusId { get; private set; }             // lookup: insurance_status
-        public string? Meta { get; private set; }                  // jsonb آزاد (اعتبارسنجی ساختار در لایه Application)
+        public CaseId CaseId { get; private set; }                    // پروندهٔ بیمه‌شده
+        public string CompanyName { get; private set; }               // نام شرکت بیمه
+        public string PolicyNo { get; private set; }                  // شماره بیمه‌نامه
+        public DateTime? CoverageStart { get; private set; }          // شروع پوشش (date)
+        public DateTime? CoverageEnd { get; private set; }            // پایان پوشش (date)
+        public long? PremiumRial { get; private set; }                // حق بیمه (ریال) — >= 0
+        public LookupId StatusId { get; private set; }                // lookup: insurance_status
+        public string? Meta { get; private set; }                     // jsonb آزاد (اعتبارسنجی ساختار در لایه Application)
         public DateTime CreatedAt { get; private set; }
 
         private InsurancePolicy() { } // برای EF Core
@@ -141,7 +145,7 @@ namespace Fartak.Domain.InsurancePolicy
             return Result.Success();
         }
 
-        // به‌روزرسانی بازهٔ پوشش بیمه‌نامه — هر دو با null قابل پاک‌سازی‌اند
+        // به‌روزرسانی بازهٔ پوشش بیمه — هر دو با null قابل پاک‌سازی‌اند
         public Result UpdateCoverage(DateTime? coverageStartUtc, DateTime? coverageEndUtc)
         {
             if (coverageStartUtc is not null
@@ -169,7 +173,7 @@ namespace Fartak.Domain.InsurancePolicy
             return Result.Success();
         }
 
-        // حق بیمه (ریال) — >= 0
+        // اصلاح حق بیمه (ریال) — با null قابل پاک‌سازی است؛ نمی‌تواند منفی باشد
         public Result UpdatePremium(long? newPremiumRial)
         {
             if (newPremiumRial is not null && newPremiumRial.Value < 0)

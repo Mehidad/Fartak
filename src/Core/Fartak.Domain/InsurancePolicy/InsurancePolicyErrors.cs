@@ -12,7 +12,7 @@ namespace Fartak.Domain.InsurancePolicy
     {
         public static readonly Error NullReference = Error.Create(
             "InsurancePolicy.NullReference",
-            "مقادیر اجباری بیمه‌نامه ارسال نشده است.");
+            "شناسهٔ بیمه‌نامه ارسال نشده است.");
 
         public static readonly Error CaseNotSpecified = Error.Create(
             "InsurancePolicy.CaseNotSpecified",
@@ -48,7 +48,7 @@ namespace Fartak.Domain.InsurancePolicy
 
         public static readonly Error InvalidCoverageRange = Error.Create(
             "InsurancePolicy.InvalidCoverageRange",
-            "تاریخ پایان پوشش بیمه‌نامه نمی‌تواند قبل از تاریخ شروع باشد.");
+            "تاریخ پایان پوشش بیمه نمی‌تواند قبل از تاریخ شروع باشد.");
 
         public static readonly Error InvalidPremium = Error.Create(
             "InsurancePolicy.InvalidPremium",

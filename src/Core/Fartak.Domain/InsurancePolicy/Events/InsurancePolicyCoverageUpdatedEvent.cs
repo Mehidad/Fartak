@@ -7,7 +7,7 @@ using Fartak.Domain.Framework;
 
 namespace Fartak.Domain.InsurancePolicy.Events
 {
-    // به‌روزرسانی بازهٔ پوشش بیمه‌نامه
+    // به‌روزرسانی بازهٔ پوشش بیمه
     public sealed record InsurancePolicyCoverageUpdatedEvent(
         long insurancePolicyId,
         long caseId,
