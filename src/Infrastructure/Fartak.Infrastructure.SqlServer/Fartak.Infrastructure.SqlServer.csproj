@@ -18,8 +18,5 @@
 	  <ProjectReference Include="..\..\Core\Fartak.Application\Fartak.Application.csproj" />
 	  <ProjectReference Include="..\..\Core\Fartak.Domain\Fartak.Domain.csproj" />
 	</ItemGroup>
-	<ItemGroup>
-	  <Folder Include="Shared\EntitiesConfiguations\" />
-	</ItemGroup>
 
 </Project>

@@ -1,0 +1,34 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Fartak.Application.Contract;
+using Fartak.Domain.Role.Repository;
+using Fartak.Infrastructure.SqlServer.Role;
+using Fartak.Infrastructure.SqlServer.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Fartak.Infrastructure.SqlServer
+{
+    public static class DependencyInjection
+    {
+        public static IServiceCollection AddSqlServerInfrastructure(this IServiceCollection services, IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("connection string not found");
+
+            services.AddDbContext<FartakDbContext>(opt =>
+                opt.UseSqlServer(connectionString, sql =>
+                    sql.MigrationsAssembly(typeof(FartakDbContext).Assembly.FullName)
+                )
+            );
+            services.AddTransient<IRoleRepository, RoleRepository>();
+            services.AddTransient<IUnitOfWork, UnitOfWork>();
+
+            return services;
+        }
+    }
+}
