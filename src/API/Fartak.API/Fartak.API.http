@@ -1,0 +1,6 @@
+@Fartak.API_HostAddress = http://localhost:5049
+
+GET {{Fartak.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
