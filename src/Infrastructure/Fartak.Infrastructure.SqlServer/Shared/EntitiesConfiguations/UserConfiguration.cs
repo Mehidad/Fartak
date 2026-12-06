@@ -1,8 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -32,20 +28,41 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .IsRequired()
                 .HasColumnName("phone");
 
+            // کاربر با OTP ساخته می‌شود و نامش بعداً با SetProfile می‌آید — پس nullable
+            // (این با ALTER دستی که قبلاً روی full_name زدی هم هماهنگ است)
             builder.Property(x => x.FullName)
                 .HasMaxLength(150)
-                .IsRequired()
                 .HasColumnName("full_name");
 
             builder.Property(x => x.CreatedAt)
                 .IsRequired()
                 .HasColumnName("created_at");
 
-            builder.Ignore(x => x.HasRole);
-            builder.Ignore(x => x.OtpCode);
-            builder.Ignore(x => x.RefreshToken);
-            builder.Ignore(x => x.RoleId);
+            // نقش کاربر — nullable چون کاربر تازه‌ثبت‌نام هنوز نقش ندارد
+            builder.Property(x => x.RoleId)
+                .HasColumnName("role_id");
 
+            // کد یک‌بارمصرف — ValueObject جاسازی‌شده داخل تجمع
+            builder.OwnsOne(x => x.OtpCode, otp =>
+            {
+                otp.Property(o => o.Code).HasColumnName("OtpCode_Code").HasMaxLength(10);
+                otp.Property(o => o.ExpiredAt).HasColumnName("OtpCode_ExpiredAt");
+            });
+
+            // توکن بازیابی — برای /auth/refresh و خروج
+            builder.OwnsOne(x => x.RefreshToken, rt =>
+            {
+                rt.Property(r => r.Token).HasColumnName("RefreshToken_Token").HasMaxLength(200);
+                rt.Property(r => r.ExpiredAt).HasColumnName("RefreshToken_ExpiredAt");
+                rt.Property(r => r.IsRevoked).HasColumnName("RefreshToken_IsRevoked");
+            });
+
+            // شماره موبایل یکتا — قلب lookup در لاگین
+            builder.HasIndex(x => x.PhoneNumber)
+                .IsUnique()
+                .HasDatabaseName("UX_users_phone");
+
+            builder.Ignore(x => x.HasRole); // فقط پراپرتی محاسباتی — درست است که بماند
         }
     }
 }

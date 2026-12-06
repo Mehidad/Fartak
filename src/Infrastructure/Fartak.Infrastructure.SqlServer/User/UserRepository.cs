@@ -22,7 +22,7 @@ namespace Fartak.Infrastructure.SqlServer.User
 
        async Task<Domain.User.User?> IUserRepository.GetByPhoneAsync(Phone phone, CancellationToken ct)
         {
-            return await _context.Set<Domain.User.User>().FirstOrDefaultAsync(x => x.Phone == phone, ct);
+            return await _context.Set<Domain.User.User>().FirstOrDefaultAsync(x => x.PhoneNumber == phone, ct);
         }
 
         async Task<Domain.User.User?> IUserRepository.GetByRefreshTokenAsync(string refreshToken, CancellationToken ct)

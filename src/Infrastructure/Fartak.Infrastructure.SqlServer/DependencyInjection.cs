@@ -27,7 +27,9 @@ namespace Fartak.Infrastructure.SqlServer
             );
             services.AddTransient<IRoleRepository, RoleRepository>();
             services.AddScoped<Fartak.Domain.User.Repository.IUserRepository, User.UserRepository>();
-           // services.Configure<Auth.JwtOptions>(configuration.GetSection(Auth.JwtOptions.SectionName));
+            
+            services.Configure<Auth.JwtOptions>(configuration.GetSection(Auth.JwtOptions.SectionName));
+
             services.AddScoped<Fartak.Application.Contract.ITokenService, Auth.JwtTokenGenerator>();
             services.AddScoped<Fartak.Application.Contract.ISmsOtpSender, Auth.SmsOtpSender>();
             services.AddTransient<IUnitOfWork, UnitOfWork>();

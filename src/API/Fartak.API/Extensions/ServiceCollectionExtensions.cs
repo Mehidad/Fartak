@@ -7,6 +7,10 @@ using Fartak.Application.Extensions.Behaviors.Validation;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Fartak.Infrastructure.SqlServer.Auth;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 namespace Fartak.API.Extensions
 {
     public static class ServiceCollectionExtensions
@@ -32,6 +36,29 @@ namespace Fartak.API.Extensions
            // services.AddCachingInfrastructure(configuration);
             services.RegisterSnowflakeIdGeneratorService(1);
             services.RegisterDateTimeProvider();
+
+            var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException("Jwt section not found in appsettings");
+
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwt.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwt.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero   // بدون گشایش پیش‌فرض ۵ دقیقه‌ای — انقضا یعنی انقضا
+                };
+            });
             return services;
         }
     }

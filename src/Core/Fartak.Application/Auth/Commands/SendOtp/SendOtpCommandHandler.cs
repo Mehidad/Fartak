@@ -33,7 +33,9 @@ namespace Fartak.Application.Auth.Commands.SendOtp
 
         public async Task<Result> Handle(SendOtpCommand request, CancellationToken ct)
         {
-            // ۱. نرمال‌سازی شماره — VO خودش ۰۹ و ۹۸ و +۹۸ را به «98...» یکدست می‌کند
+            try
+            {
+ // ۱. نرمال‌سازی شماره — VO خودش ۰۹ و ۹۸ و +۹۸ را به «98...» یکدست می‌کند
             var phoneResult = Phone.Create(request.Phone);
             if (phoneResult.IsFailure)
                 return Result.Failure(phoneResult.Error);
@@ -59,6 +61,13 @@ namespace Fartak.Application.Auth.Commands.SendOtp
             await _smsOtpSender.SendOtpAsync(phoneResult.Value.Value, user.OtpCode!.Code, ct);
 
             return Result.Success();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+           
         }
     }
 }

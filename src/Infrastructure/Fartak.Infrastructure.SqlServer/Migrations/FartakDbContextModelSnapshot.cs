@@ -2586,7 +2586,6 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<string>("FullName")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("full_name");
@@ -2607,7 +2606,15 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasColumnType("nvarchar(15)")
                         .HasColumnName("phone");
 
+                    b.Property<long?>("RoleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("role_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_users_phone");
 
                     b.ToTable("users", (string)null);
                 });
@@ -3474,6 +3481,63 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Fartak.Domain.User.User", b =>
+                {
+                    b.OwnsOne("Fartak.Domain.Common.OTP", "OtpCode", b1 =>
+                        {
+                            b1.Property<long>("UserId")
+                                .HasColumnType("bigint");
+
+                            b1.Property<string>("Code")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("nvarchar(10)")
+                                .HasColumnName("OtpCode_Code");
+
+                            b1.Property<DateTime>("ExpiredAt")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("OtpCode_ExpiredAt");
+
+                            b1.HasKey("UserId");
+
+                            b1.ToTable("users");
+
+                            b1.WithOwner()
+                                .HasForeignKey("UserId");
+                        });
+
+                    b.OwnsOne("Fartak.Domain.User.RefreshToken", "RefreshToken", b1 =>
+                        {
+                            b1.Property<long>("UserId")
+                                .HasColumnType("bigint");
+
+                            b1.Property<DateTime>("ExpiredAt")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("RefreshToken_ExpiredAt");
+
+                            b1.Property<bool>("IsRevoked")
+                                .HasColumnType("bit")
+                                .HasColumnName("RefreshToken_IsRevoked");
+
+                            b1.Property<string>("Token")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)")
+                                .HasColumnName("RefreshToken_Token");
+
+                            b1.HasKey("UserId");
+
+                            b1.ToTable("users");
+
+                            b1.WithOwner()
+                                .HasForeignKey("UserId");
+                        });
+
+                    b.Navigation("OtpCode");
+
+                    b.Navigation("RefreshToken");
                 });
 
             modelBuilder.Entity("Fartak.Domain.VisitSchedule.VisitSchedule", b =>

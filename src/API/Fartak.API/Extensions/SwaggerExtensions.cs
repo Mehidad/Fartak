@@ -12,8 +12,28 @@ namespace Fartak.API.Extensions
                 {
                     Title = "Fartak Web API",
                     Version = "v1",
-                    Description = "REST API for Barandaz Auction System"
+                    Description = "REST API for Fartak Auction System"
                 });
+                // using های جدید: Microsoft.AspNetCore.Authentication.JwtBearer و System.Security.Claims
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "فقط توکن را بگذار، بدون کلمه Bearer"
+                });
+                options.AddSecurityRequirement(new OpenApiSecurityRequirement
+{
+    {
+        new OpenApiSecurityScheme
+        {
+            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+        },
+        Array.Empty<string>()
+    }
+});
             });
 
             return services;
