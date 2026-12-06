@@ -54,5 +54,17 @@ namespace Fartak.Domain.User
                     ["UserId"] = userId,
                     ["RoleId"] = roleId
                 });
+
+        public static Error NotFoundByPhone(string phone)
+    => Error.Create(
+        code: "User.NotFoundByPhone",
+        message: "کاربری با این شماره موبایل یافت نشد. لطفاً ابتدا ثبت‌نام کنید.",
+        details: new Dictionary<string, object> { ["Phone"] = phone });
+
+        public static Error RefreshTokenInvalidError(long userId)
+            => Error.Create(
+                code: "User.RefreshTokenInvalid",
+                message: "نشست شما منقضی شده است. لطفاً دوباره وارد شوید.",
+                details: new Dictionary<string, object> { ["UserId"] = userId });
     }
 }

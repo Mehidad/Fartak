@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Fartak.Application.Extensions.Behaviors.Validation;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +22,7 @@ namespace Fartak.Application.Extensions.DependencyInjection
             {
                 c.RegisterServicesFromAssemblyContaining(typeof(ApplicationRegistrar));
                 //c.AddOpenBehavior(typeof(LoggingBehavior<,>));
-              //  c.AddOpenBehavior(typeof(ValidationBehavior<,>));
+                c.AddOpenBehavior(typeof(ValidationBehavior<,>));
                // c.AddOpenBehavior(typeof(QueryCachingBehavior<,>));
                // c.AddOpenBehavior(typeof(UnitOfWorkBehavior<,>));
 
