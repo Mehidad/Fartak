@@ -4,6 +4,7 @@ using Fartak.Application.Contract;
 using Fartak.Application.Framework.Queries;
 using Fartak.Domain.Framework;
 using Fartak.Domain.Region;
+using Fartak.Domain.User;
 using Fartak.Domain.User.Repository;
 using MediatR;
 using Microsoft.EntityFrameworkCore;

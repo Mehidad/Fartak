@@ -8,6 +8,7 @@ using Fartak.Domain.Catalog;
 using Fartak.Domain.Common;
 using Fartak.Domain.Framework;
 using Fartak.Domain.Region;
+using Fartak.Domain.SupplyRequest;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fartak.Application.SupplyRequests

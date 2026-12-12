@@ -14,6 +14,7 @@ namespace Fartak.API.Extensions
             }
 
             app.UseHttpsRedirection();
+            app.UseCors("Frontend");
             app.UseAuthentication();
             app.UseAuthorization();
 

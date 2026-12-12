@@ -2529,6 +2529,158 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                     b.ToTable("supplier_invoices", (string)null);
                 });
 
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CanceledAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("canceled_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ExtraNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("extra_note");
+
+                    b.Property<string>("FarmerFullName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("farmer_full_name");
+
+                    b.Property<long>("FarmerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("farmer_id");
+
+                    b.Property<long?>("IrrigationTypeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("irrigation_type_id");
+
+                    b.Property<string>("LandAddress")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("land_address");
+
+                    b.Property<long?>("LandOwnershipId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("land_ownership_id");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)")
+                        .HasColumnName("mobile");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("national_id");
+
+                    b.Property<long?>("RegionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("region_id");
+
+                    b.Property<long?>("SoilTestStatusId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("soil_test_status_id");
+
+                    b.Property<long>("StatusId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("status_id");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<decimal?>("TotalAreaHectares")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)")
+                        .HasColumnName("total_area_ha");
+
+                    b.Property<string>("TrackingCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("tracking_code");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long?>("VarietyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("variety_id");
+
+                    b.Property<long?>("WaterAccessId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("water_access_id");
+
+                    b.Property<long?>("WaterSourceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("water_source_id");
+
+                    b.Property<decimal?>("WheatAreaHectares")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)")
+                        .HasColumnName("wheat_area_ha");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FarmerId");
+
+                    b.HasIndex("IrrigationTypeId");
+
+                    b.HasIndex("LandOwnershipId");
+
+                    b.HasIndex("RegionId");
+
+                    b.HasIndex("SoilTestStatusId");
+
+                    b.HasIndex("StatusId");
+
+                    b.HasIndex("TrackingCode")
+                        .IsUnique();
+
+                    b.HasIndex("VarietyId");
+
+                    b.HasIndex("WaterAccessId");
+
+                    b.HasIndex("WaterSourceId");
+
+                    b.ToTable("supply_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_supply_requests_areas", "total_area_ha IS NULL OR wheat_area_ha IS NULL OR wheat_area_ha <= total_area_ha");
+                        });
+                });
+
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequestNeed", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<long>("NeedTypeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("need_type_id");
+
+                    b.Property<long>("SupplyRequestId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supply_request_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NeedTypeId");
+
+                    b.HasIndex("SupplyRequestId", "NeedTypeId")
+                        .IsUnique();
+
+                    b.ToTable("supply_request_needs", (string)null);
+                });
+
             modelBuilder.Entity("Fartak.Domain.TrackingSequence.TrackingSequence", b =>
                 {
                     b.Property<int>("Id")
@@ -3483,6 +3635,71 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequest", b =>
+                {
+                    b.HasOne("Fartak.Domain.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("FarmerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("IrrigationTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("LandOwnershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Region.Region", null)
+                        .WithMany()
+                        .HasForeignKey("RegionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("SoilTestStatusId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Fartak.Domain.Catalog.Variety", null)
+                        .WithMany()
+                        .HasForeignKey("VarietyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("WaterAccessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("WaterSourceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequestNeed", b =>
+                {
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("NeedTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Fartak.Domain.SupplyRequest.SupplyRequest", null)
+                        .WithMany("Needs")
+                        .HasForeignKey("SupplyRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Fartak.Domain.User.User", b =>
                 {
                     b.OwnsOne("Fartak.Domain.Common.OTP", "OtpCode", b1 =>
@@ -3634,6 +3851,11 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
             modelBuilder.Entity("Fartak.Domain.Sale.Sale", b =>
                 {
                     b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequest", b =>
+                {
+                    b.Navigation("Needs");
                 });
 #pragma warning restore 612, 618
         }

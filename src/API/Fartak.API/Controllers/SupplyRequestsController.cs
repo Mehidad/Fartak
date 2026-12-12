@@ -121,8 +121,8 @@ namespace Fartak.API.Controllers
 
         /// <summary>فهرست درخواست‌های نهادهٔ کشاورز جاری (صفحه‌بندی‌شده)</summary>
         [HttpGet("my")]
-        public async Task<IActionResult> My(
-            [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct)
+        public async Task<IActionResult> My(CancellationToken ct,
+            [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
             var farmerId = GetFarmerId();
             if (farmerId is null)

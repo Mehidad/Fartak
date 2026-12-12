@@ -18,8 +18,8 @@ namespace Fartak.API.Controllers
 
         /// <summary>رقم‌های فعال یک محصول — پیش‌فرض گندم (wheat)</summary>
         [HttpGet("varieties")]
-        public async Task<IActionResult> GetVarieties(
-            [FromQuery] string cropCode = "wheat", CancellationToken ct)
+        public async Task<IActionResult> GetVarieties(CancellationToken ct,
+            [FromQuery] string cropCode = "wheat")
         {
             var result = await _mediator.Send(new GetVarietiesByCropCodeQuery(cropCode), ct);
 

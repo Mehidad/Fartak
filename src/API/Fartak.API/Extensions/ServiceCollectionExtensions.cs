@@ -20,7 +20,15 @@ namespace Fartak.API.Extensions
             IConfiguration configuration)
         {
             services.AddControllers();
-
+            
+            // CORS — فرانت کشاورز روی پورت 5174 (بدون اسلش انتهایی!)
+            services.AddCors(options =>
+            {
+                options.AddPolicy("Frontend", policy => policy
+                    .WithOrigins("http://localhost:5174", "http://localhost:3000")
+                    .AllowAnyHeader()   // لازم برای هدر Authorization و Content-Type
+                    .AllowAnyMethod());
+            });
             services.AddEndpointsApiExplorer();
 
             services.AddSwaggerDocumentation();
