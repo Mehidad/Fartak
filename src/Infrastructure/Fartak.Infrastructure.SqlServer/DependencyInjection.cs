@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,7 +27,8 @@ namespace Fartak.Infrastructure.SqlServer
             );
             services.AddTransient<IRoleRepository, RoleRepository>();
             services.AddScoped<Fartak.Domain.User.Repository.IUserRepository, User.UserRepository>();
-            
+            services.AddTransient<Fartak.Domain.SupplyRequest.Repository.ISupplyRequestRepository, SupplyRequest.SupplyRequestRepository>();
+
             services.Configure<Auth.JwtOptions>(configuration.GetSection(Auth.JwtOptions.SectionName));
 
             services.AddScoped<Fartak.Application.Contract.ITokenService, Auth.JwtTokenGenerator>();

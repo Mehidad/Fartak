@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
@@ -74,6 +74,10 @@ namespace Fartak.Infrastructure.SqlServer.Shared
         public DbSet<Fartak.Domain.Attachment.Attachment> Attachments => Set<Fartak.Domain.Attachment.Attachment>();
         public DbSet<Fartak.Domain.AppSetting.AppSetting> AppSettings => Set<Fartak.Domain.AppSetting.AppSetting>();
         public DbSet<Fartak.Domain.TrackingSequence.TrackingSequence> TrackingSequences => Set<Fartak.Domain.TrackingSequence.TrackingSequence>();
+
+        // ---------- SupplyRequest (فرم درخواست نهاده) ----------
+        public DbSet<Fartak.Domain.SupplyRequest.SupplyRequest> SupplyRequests => Set<Fartak.Domain.SupplyRequest.SupplyRequest>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(
