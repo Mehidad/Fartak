@@ -30,14 +30,17 @@ namespace Fartak.Application.Auth.Commands.RefreshToken
                 return Result.Failure<AuthResult>(UserErrors.RefreshTokenInvalidError(user?.Id.Value ?? 0));
 
             // فقط AccessToken تازه صادر می‌شود؛ RefreshToken سر جایش می‌ماند
-            var accessToken = _tokenService.GenerateAccessToken(user.Id.Value, user.RoleId);
+            var roleName = AuthResult.RoleNameFrom(user.RoleId);
+            var accessToken = _tokenService.GenerateAccessToken(user.Id.Value, roleName);
 
             return Result.Success(new AuthResult(
                 accessToken.AccessToken,
                 accessToken.ExpiresAtUtc,
                 request.RefreshToken,
                 user.Id.Value,
-                user.HasRole));
+                user.HasRole,
+                 AuthResult.RoleNameFrom(user.RoleId),
+              user.FullName));
         }
     }
 }

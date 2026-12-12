@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Fartak.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8652b5ddf89d1f92c1b9e11fb31e6277728efb4f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+96300af2e9c3c10134486ac8f3ee6fd569f20360")]
 [assembly: System.Reflection.AssemblyProductAttribute("Fartak.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Fartak.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

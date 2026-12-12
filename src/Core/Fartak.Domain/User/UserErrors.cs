@@ -66,5 +66,11 @@ namespace Fartak.Domain.User
                 code: "User.RefreshTokenInvalid",
                 message: "نشست شما منقضی شده است. لطفاً دوباره وارد شوید.",
                 details: new Dictionary<string, object> { ["UserId"] = userId });
+
+        public static Error NotFound(long userId)
+    => Error.Create(
+        code: "User.NotFound",
+        message: "کاربر مورد نظر یافت نشد.",
+        details: new Dictionary<string, object> { ["UserId"] = userId });
     }
 }

@@ -45,8 +45,9 @@ namespace Fartak.Application.Auth.Commands.Login
                 return Result.Failure<AuthResult>(verifyResult.Error);
 
             // صدور توکن دسترسی
-            var accessToken = _tokenService.GenerateAccessToken(user.Id.Value, user.RoleId);
-
+            var roleName = AuthResult.RoleNameFrom(user.RoleId);
+            var accessToken = _tokenService.GenerateAccessToken(user.Id.Value, roleName);
+          
             // صدور و ذخیره توکن بازیابی (قابل ابطال، چون سمت سرور ذخیره می‌شود)
             var refreshToken = _tokenService.GenerateRefreshToken();
             user.SetRefreshToken(new Fartak.Domain.User.RefreshToken(
@@ -61,7 +62,9 @@ namespace Fartak.Application.Auth.Commands.Login
                 accessToken.ExpiresAtUtc,
                 refreshToken,
                 user.Id.Value,
-                user.HasRole));
+                user.HasRole,
+                 AuthResult.RoleNameFrom(user.RoleId),   // ← جدید
+                 user.FullName));  
         }
     }
 }

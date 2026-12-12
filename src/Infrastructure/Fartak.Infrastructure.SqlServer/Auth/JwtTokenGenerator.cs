@@ -17,16 +17,19 @@ namespace Fartak.Infrastructure.SqlServer.Auth
 
         public JwtTokenGenerator(IOptions<JwtOptions> options) => _options = options.Value;
 
-        public TokenResult GenerateAccessToken(long userId, long? roleId)
+        public TokenResult GenerateAccessToken(long userId, string? roleName)
         {
             var expires = DateTime.UtcNow.AddMinutes(_options.AccessTokenExpiryMinutes);
 
             var claims = new List<Claim>
-            {
-                new(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new("roleId", roleId?.ToString() ?? string.Empty),
-                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-            };
+    {
+        new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+        new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+    };
+
+            // claim استاندارد نقش — با همین، [Authorize(Roles = "Admin")] و User.IsInRole کار می‌کنند
+            if (!string.IsNullOrWhiteSpace(roleName))
+                claims.Add(new Claim(ClaimTypes.Role, roleName));
 
             var credentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key)),
@@ -42,7 +45,6 @@ namespace Fartak.Infrastructure.SqlServer.Auth
 
             return new TokenResult(new JwtSecurityTokenHandler().WriteToken(token), expires);
         }
-
         public string GenerateRefreshToken() =>
             Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
 

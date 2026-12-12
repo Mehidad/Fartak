@@ -10,7 +10,7 @@ namespace Fartak.Application.Contract
 
     public interface ITokenService
     {
-        TokenResult GenerateAccessToken(long userId, long? roleId);
+        TokenResult GenerateAccessToken(long userId, string? roleName);
         string GenerateRefreshToken();
         DateTime GetRefreshTokenExpiryUtc();
     }
