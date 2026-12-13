@@ -1,16 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Fartak.Application.Extensions.DependencyInjection;
-using Fartak.Infrastructure.SqlServer;
-using Fartak.Infrastructure.SnowflakeIdGenerators.DependencyInjection;
-using Fartak.Infrastructure.SimpleDateTime.DependencyInjection;
+﻿using System.Text;
+using Fartak.API.Framework;
 using Fartak.Application.Extensions.Behaviors.Validation;
+using Fartak.Application.Extensions.DependencyInjection;
+using Fartak.Infrastructure.SimpleDateTime.DependencyInjection;
+using Fartak.Infrastructure.SnowflakeIdGenerators.DependencyInjection;
+using Fartak.Infrastructure.SqlServer;
+using Fartak.Infrastructure.SqlServer.Auth;
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
-using Fartak.Infrastructure.SqlServer.Auth;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 namespace Fartak.API.Extensions
 {
     public static class ServiceCollectionExtensions
@@ -19,8 +20,8 @@ namespace Fartak.API.Extensions
             this IServiceCollection services,
             IConfiguration configuration)
         {
-            services.AddControllers();
-            
+            services.AddControllers().AddJsonOptions(o =>
+    o.JsonSerializerOptions.Converters.Add(new LongToStringJsonConverter()));
             // CORS — فرانت کشاورز روی پورت 5174 (بدون اسلش انتهایی!)
             services.AddCors(options =>
             {
