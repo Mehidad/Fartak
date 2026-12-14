@@ -9,8 +9,10 @@ using Fartak.Domain.Catalog;
 using Fartak.Domain.Framework;
 using Fartak.Domain.Region;
 using Fartak.Domain.SupplyRequest.Repository;
+using Fartak.Domain.User.Repository;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
 {
@@ -19,13 +21,16 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
     {
         private readonly ISupplyRequestRepository _supplyRequestRepository;
         private readonly IApplicationDbContext _context;
+        private readonly IUserRepository _userRepository;
 
         public GetSupplyRequestByIdQueryHandler(
             ISupplyRequestRepository supplyRequestRepository,
-            IApplicationDbContext context)
+            IApplicationDbContext context,
+            IUserRepository userRepository)
         {
             _supplyRequestRepository = supplyRequestRepository;
             _context = context;
+            _userRepository = userRepository;
         }
 
         public async Task<Result<SupplyRequestDetailDto>> Handle(
@@ -73,15 +78,19 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 varietyTitle = varietyEntity?.Title;
             }
 
+            // ۳. اطلاعات بخش ۱ از پروفایل کشاورز resolve می‌شود (در supply_requests ذخیره نمی‌شود)
+            var farmer = await _userRepository.GetByIdAsync(r.FarmerId, ct);
+            var profile = await _context.Set<Fartak.Domain.FarmerProfile.FarmerProfile>().AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == r.FarmerId, ct);
+
             string? regionName = null;
-            if (r.RegionId is not null)
+            if (profile?.Region is not null)
             {
-                var regionIdVo = RegionId.From(r.RegionId.Value);
+                var regionIdVo = RegionId.From(profile.Region.Value);
                 var regionEntity = await _context.Set<Region>().AsNoTracking()
                     .FirstOrDefaultAsync(x => x.Id == regionIdVo, ct);
                 regionName = regionEntity?.Name;
             }
-
             // ۵. ردیف‌های نیاز با کد و عنوان فارسی
             var needs = r.Needs
                 .Where(n => lookupById.ContainsKey(n.NeedTypeId.Value))

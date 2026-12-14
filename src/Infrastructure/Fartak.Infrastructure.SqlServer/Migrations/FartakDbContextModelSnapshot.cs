@@ -3702,7 +3702,7 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
             modelBuilder.Entity("Fartak.Domain.User.User", b =>
                 {
-                    b.OwnsOne("Fartak.Domain.Common.OTP", "OtpCode", b1 =>
+                    b.OwnsOne("Fartak.Domain.User.User.OtpCode#Fartak.Domain.Common.OTP", "OtpCode", b1 =>
                         {
                             b1.Property<long>("UserId")
                                 .HasColumnType("bigint");
@@ -3719,13 +3719,13 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
                             b1.HasKey("UserId");
 
-                            b1.ToTable("users");
+                            b1.ToTable("users", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("UserId");
                         });
 
-                    b.OwnsOne("Fartak.Domain.User.RefreshToken", "RefreshToken", b1 =>
+                    b.OwnsOne("Fartak.Domain.User.User.RefreshToken#Fartak.Domain.User.RefreshToken", "RefreshToken", b1 =>
                         {
                             b1.Property<long>("UserId")
                                 .HasColumnType("bigint");
@@ -3746,7 +3746,7 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
                             b1.HasKey("UserId");
 
-                            b1.ToTable("users");
+                            b1.ToTable("users", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("UserId");

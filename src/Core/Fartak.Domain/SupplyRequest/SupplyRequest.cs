@@ -20,9 +20,7 @@ namespace Fartak.Domain.SupplyRequest
     // تا Submit شدن (SubmittedAt تهی) همه‌چیز قابل ویرایش است؛ پس از ثبت فقط لغو ممکن است.
     public sealed class SupplyRequest : AggregateRoot<SupplyRequestId>
     {
-        public const int MaxFullNameLength = 150;
-        public const int MaxNationalIdLength = 10;
-        public const int MaxMobileLength = 15;
+      
         public const int MaxTrackingCodeLength = 30;
         public const int MaxLandAddressLength = 500;
         public const int MaxExtraNoteLength = 1000;
@@ -33,10 +31,7 @@ namespace Fartak.Domain.SupplyRequest
         public UserId FarmerId { get; private set; }               // کشاورز درخواست‌کننده
         public string TrackingCode { get; private set; }           // کد رهگیری نمایشی (یکتا)
         public LookupId StatusId { get; private set; }             // lookup: supply_request_status
-        public string? FarmerFullName { get; private set; }        // اسنپ‌شات بخش ۱ (نمایشی)
-        public string? NationalId { get; private set; }
-        public string? Mobile { get; private set; }
-        public RegionId? RegionId { get; private set; }            // استان / شهرستان
+        
         public decimal? TotalAreaHectares { get; private set; }    // مساحت کل زمین (هکتار)
         public decimal? WheatAreaHectares { get; private set; }    // سطح زیر کشت گندم (هکتار)
         public LookupId? LandOwnershipId { get; private set; }     // مالکیت زمین
@@ -66,15 +61,13 @@ namespace Fartak.Domain.SupplyRequest
         }
 
         // ساخت درخواست به‌صورت «پیش‌نویس»؛ ثبت نهایی با Submit انجام می‌شود
+        // ساخت درخواست به‌صورت «پیش‌نویس»؛ ثبت نهایی با Submit انجام می‌شود
+        // بخش ۱ فرم (اطلاعات هویتی کشاورز) اینجا ذخیره نمی‌شود — منبع حقیقتش پروفایل کشاورز است
         public static Result<SupplyRequest> Create(
             SupplyRequestId id,
             UserId farmerId,
             string trackingCode,
             LookupId draftStatusId,
-            string? farmerFullName,
-            string? nationalId,
-            string? mobile,
-            RegionId? regionId,
             decimal? totalAreaHectares,
             decimal? wheatAreaHectares,
             LookupId? landOwnershipId,
@@ -99,7 +92,6 @@ namespace Fartak.Domain.SupplyRequest
             var request = new SupplyRequest(id, farmerId, trackingCode.Trim(), draftStatusId);
 
             var applyResult = request.ApplyForm(
-                farmerFullName, nationalId, mobile, regionId,
                 totalAreaHectares, wheatAreaHectares, landOwnershipId, varietyId, landAddress,
                 soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote);
             if (applyResult.IsFailure)
@@ -111,13 +103,9 @@ namespace Fartak.Domain.SupplyRequest
 
             return Result.Success(request);
         }
-
+        // ویرایش پیش‌نویس — تا قبل از ثبت نهایی آزاد است (ذخیرهٔ خودکار فرم هم از همین مسیر می‌رود)
         // ویرایش پیش‌نویس — تا قبل از ثبت نهایی آزاد است (ذخیرهٔ خودکار فرم هم از همین مسیر می‌رود)
         public Result UpdateDraft(
-            string? farmerFullName,
-            string? nationalId,
-            string? mobile,
-            RegionId? regionId,
             decimal? totalAreaHectares,
             decimal? wheatAreaHectares,
             LookupId? landOwnershipId,
@@ -134,7 +122,6 @@ namespace Fartak.Domain.SupplyRequest
                 return Result.Failure(SupplyRequestErrors.AlreadySubmitted(Id.Value));
 
             var applyResult = ApplyForm(
-                farmerFullName, nationalId, mobile, regionId,
                 totalAreaHectares, wheatAreaHectares, landOwnershipId, varietyId, landAddress,
                 soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote);
             if (applyResult.IsFailure)
@@ -146,7 +133,6 @@ namespace Fartak.Domain.SupplyRequest
 
             return Result.Success();
         }
-
         // ثبت نهایی — «ثبت درخواست و ادامه»: فرم باید کامل باشد
         public Result Submit(LookupId submittedStatusId)
         {
@@ -206,10 +192,6 @@ namespace Fartak.Domain.SupplyRequest
 
         // اعمال فیلدهای فرم — بین Create و UpdateDraft مشترک است
         private Result ApplyForm(
-            string? farmerFullName,
-            string? nationalId,
-            string? mobile,
-            RegionId? regionId,
             decimal? totalAreaHectares,
             decimal? wheatAreaHectares,
             LookupId? landOwnershipId,
@@ -229,10 +211,6 @@ namespace Fartak.Domain.SupplyRequest
                 wheatAreaHectares.Value > totalAreaHectares.Value)
                 return Result.Failure(SupplyRequestErrors.WheatAreaGreaterThanTotal());
 
-            FarmerFullName = Normalize(farmerFullName);
-            NationalId = Normalize(nationalId);
-            Mobile = Normalize(mobile);
-            RegionId = regionId;
             TotalAreaHectares = totalAreaHectares;
             WheatAreaHectares = wheatAreaHectares;
             LandOwnershipId = landOwnershipId;

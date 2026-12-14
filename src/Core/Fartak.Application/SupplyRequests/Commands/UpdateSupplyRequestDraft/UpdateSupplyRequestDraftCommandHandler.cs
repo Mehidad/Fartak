@@ -48,8 +48,7 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
                 waterSourceLookupId: request.WaterSourceLookupId,
                 waterAccessLookupId: request.WaterAccessLookupId,
                 irrigationTypeLookupId: request.IrrigationTypeLookupId,
-                regionId: request.RegionId,
-                varietyId: request.VarietyId,
+                 varietyId: request.VarietyId,
                 needLookupIds: request.NeedLookupIds);
             if (form.IsFailure)
                 return Result.Failure(form.Error);
@@ -60,21 +59,17 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
                 .ToList();
 
             var updateResult = supplyRequest.UpdateDraft(
-                request.FarmerFullName,
-                SupplyRequestFormResolver.NormalizeDigits(request.NationalId),
-                SupplyRequestFormResolver.NormalizeDigits(request.Mobile),
-                form.Value.Region,
-                request.TotalAreaHectares,
-                request.WheatAreaHectares,
-                form.Value.LandOwnershipId,
-                form.Value.Variety,
-                request.LandAddress,
-                form.Value.SoilTestStatusId,
-                form.Value.WaterSourceId,
-                form.Value.WaterAccessId,
-                form.Value.IrrigationTypeId,
-                request.ExtraNote,
-                needs);
+     request.TotalAreaHectares,
+     request.WheatAreaHectares,
+     form.Value.LandOwnershipId,
+     form.Value.Variety,
+     request.LandAddress,
+     form.Value.SoilTestStatusId,
+     form.Value.WaterSourceId,
+     form.Value.WaterAccessId,
+     form.Value.IrrigationTypeId,
+     request.ExtraNote,
+     needs);
             if (updateResult.IsFailure)
                 return Result.Failure(updateResult.Error);
 

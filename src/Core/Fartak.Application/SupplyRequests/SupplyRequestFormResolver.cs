@@ -32,7 +32,7 @@ namespace Fartak.Application.SupplyRequests
             long? waterSourceLookupId,
             long? waterAccessLookupId,
             long? irrigationTypeLookupId,
-            long? regionId,
+           
             long? varietyId,
             IReadOnlyList<long>? needLookupIds)
         {
@@ -69,19 +69,7 @@ namespace Fartak.Application.SupplyRequests
             if (irrigationType.IsFailure)
                 return Result.Failure<FormLookups>(irrigationType.Error);
 
-            // منطقه (استان/شهرستان) — باید در جدول regions موجود باشد
-            RegionId? region = null;
-            if (regionId is long rId && rId > 0)
-            {
-                var regionIdVo = RegionId.From(rId);
-                var regionEntity = await context.Set<Fartak.Domain.Region.Region>().AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.Id == regionIdVo, ct);
-
-                if (regionEntity is null)
-                    return Result.Failure<FormLookups>(SupplyRequestErrors.InvalidLookup(rId, "region"));
-
-                region = regionIdVo;
-            }
+           
 
             // رقم گندم — باید رقم فعالِ کاتالوگ باشد (فرم: «هنوز انتخاب نکرده‌ام» = تهی)
             VarietyId? variety = null;
@@ -118,14 +106,13 @@ namespace Fartak.Application.SupplyRequests
             }
 
             return Result.Success(new FormLookups(
-                landOwnership.Value,
-                soilTestStatus.Value,
-                waterSource.Value,
-                waterAccess.Value,
-                irrigationType.Value,
-                region,
-                variety,
-                needs));
+     landOwnership.Value,
+     soilTestStatus.Value,
+     waterSource.Value,
+     waterAccess.Value,
+     irrigationType.Value,
+     variety,
+     needs));
         }
 
         // تهی/صفر = فیلد اختیاری خالی؛ عدد غیرموجود یا از دامنهٔ دیگر = خطا
@@ -162,13 +149,13 @@ namespace Fartak.Application.SupplyRequests
     }
 
     // خروجی اعتبارسنجی فرم — همهٔ شناسه‌ها VO معتبرند
+    // خروجی اعتبارسنجی فرم — همهٔ شناسه‌ها VO معتبرند
     public sealed record FormLookups(
         LookupId? LandOwnershipId,
         LookupId? SoilTestStatusId,
         LookupId? WaterSourceId,
         LookupId? WaterAccessId,
         LookupId? IrrigationTypeId,
-        RegionId? Region,
         VarietyId? Variety,
         IReadOnlyList<LookupId> Needs);
 }

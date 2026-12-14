@@ -3,9 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 // نگاشت تجمع SupplyRequest به جدول supply_requests — سند «فرم درخواست نهاده» مطابق فیگما
-// اسنپ‌شاتِ زمان ثبت ذخیره می‌شود (نام/کد ملی/موبایل/منطقه) تا حتی اگر پروفایل بعداً تغییر کرد،
-// متن دقیق درخواست ثبت‌شده دست‌نخورده بماند.
-
+// بخش ۱ فرم (نام/کد ملی/موبایل/منطقه) در supply_requests ذخیره نمی‌شود؛ منبع حقیقت آن
+// پروفایل کشاورز است (users.full_name + farmer_profiles) و هنگام خواندن از آن‌جا resolve می‌شود.
 namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
 {
     public sealed class SupplyRequestConfiguration : IEntityTypeConfiguration<Fartak.Domain.SupplyRequest.SupplyRequest>
@@ -41,23 +40,7 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .IsRequired()
                 .HasColumnName("status_id");
 
-            // اسنپ‌شات بخش ۱ فرم (نمایشی)
-            builder.Property(x => x.FarmerFullName)
-                .HasMaxLength(150)
-                .HasColumnName("farmer_full_name");
-
-            builder.Property(x => x.NationalId)
-                .HasMaxLength(10)
-                .HasColumnName("national_id");
-
-            builder.Property(x => x.Mobile)
-                .HasMaxLength(15)
-                .HasColumnName("mobile");
-
-            builder.Property(x => x.RegionId)
-                .HasConversion(v => v.Value, v => Fartak.Domain.Region.RegionId.From(v))
-                .HasColumnName("region_id");
-
+           
             // بخش ۲ — مشخصات زمین و کشت
             builder.Property(x => x.TotalAreaHectares)
                 .HasPrecision(9, 2)
@@ -120,7 +103,6 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
 
             builder.HasOne<Fartak.Domain.User.User>().WithMany().HasForeignKey(x => x.FarmerId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.StatusId).OnDelete(DeleteBehavior.Restrict);
-            builder.HasOne<Fartak.Domain.Region.Region>().WithMany().HasForeignKey(x => x.RegionId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Catalog.Variety>().WithMany().HasForeignKey(x => x.VarietyId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.LandOwnershipId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.SoilTestStatusId).OnDelete(DeleteBehavior.Restrict);

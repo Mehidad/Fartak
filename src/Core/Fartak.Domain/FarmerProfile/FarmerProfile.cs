@@ -116,6 +116,21 @@ namespace Fartak.Domain.FarmerProfile
             return Result.Success();
         }
 
+        // ویرایش بخش هویتی پروفایل (کد ملی / استان / روستا) — فقط همین سه فیلد را عوض می‌کند
+        // و به بقیهٔ فیلدها (آدرس، بانک و ...) دست نمی‌زند؛ مسیر ذخیرهٔ «بخش ۱ فرم نهاده»
+        public Result UpdateIdentity(NationalId? nationalId, RegionId? regionId, string? village)
+        {
+            if (!string.IsNullOrWhiteSpace(village) && village.Trim().Length > MaxVillageLength)
+                return Result.Failure(FarmerProfileErrors.VillageTooLong(village.Trim()));
+
+            NationalId = nationalId;
+            Region = regionId;
+            Village = Normalize(village);
+            UpdatedAt = DateTime.UtcNow;
+
+            AddDomainEvent(new FarmerProfileUpdatedEvent(Id.Value));
+            return Result.Success();
+        }
         private static string? Normalize(string? value)
             => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

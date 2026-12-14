@@ -8,13 +8,9 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
         {
             RuleFor(x => x.FarmerId).GreaterThan(0);
 
-            RuleFor(x => x.FarmerFullName).MaximumLength(150);
-            RuleFor(x => x.NationalId).MaximumLength(10);
-            RuleFor(x => x.Mobile).MaximumLength(15);
-            RuleFor(x => x.LandAddress).MaximumLength(500);
+             RuleFor(x => x.LandAddress).MaximumLength(500);
             RuleFor(x => x.ExtraNote).MaximumLength(1000);
 
-            RuleFor(x => x.RegionId).GreaterThan(0).When(x => x.RegionId.HasValue);
             RuleFor(x => x.VarietyId).GreaterThan(0).When(x => x.VarietyId.HasValue);
             RuleFor(x => x.LandOwnershipLookupId).GreaterThan(0).When(x => x.LandOwnershipLookupId.HasValue);
             RuleFor(x => x.SoilTestStatusLookupId).GreaterThan(0).When(x => x.SoilTestStatusLookupId.HasValue);
