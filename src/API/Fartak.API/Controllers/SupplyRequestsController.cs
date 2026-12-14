@@ -35,10 +35,6 @@ namespace Fartak.API.Controllers
             var result = await _mediator.Send(new CreateSupplyRequestCommand(
                 farmerId.Value,
                 request.IsDraft,
-                request.FarmerFullName,
-                request.NationalId,
-                request.Mobile,
-                request.RegionId,
                 request.TotalAreaHectares,
                 request.WheatAreaHectares,
                 request.LandOwnershipLookupId,
@@ -68,10 +64,6 @@ namespace Fartak.API.Controllers
             var result = await _mediator.Send(new UpdateSupplyRequestDraftCommand(
                 id,
                 farmerId.Value,
-                request.FarmerFullName,
-                request.NationalId,
-                request.Mobile,
-                request.RegionId,
                 request.TotalAreaHectares,
                 request.WheatAreaHectares,
                 request.LandOwnershipLookupId,
@@ -162,12 +154,10 @@ namespace Fartak.API.Controllers
     }
 
     // بدنهٔ مشترک POST / و PUT /{id}/draft — JSON camelCase سمت کلاینت
+    // بخش ۱ فرم (نام/کد ملی/موبایل/منطقه) دیگر در بدنه پذیرفته نمی‌شود؛ منبع حقیقت آن پروفایل کشاورز است:
+    // GET /api/farmers/me/summary (پیش‌پر کردن UI) و PUT /api/farmers/me/profile (ویرایش)
     public sealed record SaveSupplyRequestRequest(
         bool IsDraft,
-        string? FarmerFullName,
-        string? NationalId,
-        string? Mobile,
-        long? RegionId,
         decimal? TotalAreaHectares,
         decimal? WheatAreaHectares,
         long? LandOwnershipLookupId,

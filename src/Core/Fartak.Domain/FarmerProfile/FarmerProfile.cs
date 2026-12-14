@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Fartak.Domain.FarmerProfile.Events;
 using Fartak.Domain.Framework;
 using Fartak.Domain.Region;
-using Fartak.Domain.User.Fartak.Domain.User;
+using Fartak.Domain.User;
 
 namespace Fartak.Domain.FarmerProfile
 {
@@ -116,9 +116,10 @@ namespace Fartak.Domain.FarmerProfile
             return Result.Success();
         }
 
-        // ویرایش بخش هویتی پروفایل (کد ملی / استان / روستا) — فقط همین سه فیلد را عوض می‌کند
-        // و به بقیهٔ فیلدها (آدرس، بانک و ...) دست نمی‌زند؛ مسیر ذخیرهٔ «بخش ۱ فرم نهاده»
-        public Result UpdateIdentity(NationalId? nationalId, RegionId? regionId, string? village)
+        // ویرایش بخش هویتی پروفایل (کد ملی / استان / روستا / آدرس) — فقط همین فیلدها را عوض می‌کند
+        // و به بقیهٔ فیلدها (تلفن ثابت، بانک و ...) دست نمی‌زند؛ مسیر ذخیرهٔ «بخش ۱ فرم نهاده»
+        // و endpoint ویرایش پروفایل کشاورز.
+        public Result UpdateIdentity(NationalId? nationalId, RegionId? regionId, string? village, string? address = null)
         {
             if (!string.IsNullOrWhiteSpace(village) && village.Trim().Length > MaxVillageLength)
                 return Result.Failure(FarmerProfileErrors.VillageTooLong(village.Trim()));
@@ -126,11 +127,13 @@ namespace Fartak.Domain.FarmerProfile
             NationalId = nationalId;
             Region = regionId;
             Village = Normalize(village);
+            Address = Normalize(address);
             UpdatedAt = DateTime.UtcNow;
 
             AddDomainEvent(new FarmerProfileUpdatedEvent(Id.Value));
             return Result.Success();
         }
+
         private static string? Normalize(string? value)
             => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

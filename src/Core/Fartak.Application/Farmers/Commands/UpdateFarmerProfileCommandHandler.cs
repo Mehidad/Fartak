@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using Fartak.Application.Contract;
 using Fartak.Application.SupplyRequests;   // NormalizeDigits (ارقام فارسی)
@@ -75,9 +75,10 @@ namespace Fartak.Application.Farmers.Commands.UpdateFarmerProfile
             }
             else
             {
-                var updated = profile.Update(
-                    nationalId, regionId: region,
-                    village: request.Village, address: request.Address);
+                // UpdateIdentity فقط فیلدهای هویتی را عوض می‌کند؛ استفاده از Update کل پروفایل را
+                // بازنویسی می‌کرد و داده‌های بانکی/تلفن ثابت موجود هر بار پاک می‌شد!
+                var updated = profile.UpdateIdentity(
+                    nationalId, region, request.Village, request.Address);
                 if (updated.IsFailure)
                     return Result.Failure(updated.Error);
             }

@@ -12,7 +12,6 @@ using Fartak.Domain.SupplyRequest.Repository;
 using Fartak.Domain.User.Repository;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
 {
@@ -68,7 +67,7 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
             Fartak.Domain.Lookup.Lookup? TitleOf(long? id) =>
                 id.HasValue && lookupById.TryGetValue(id.Value, out var row) ? row : null;
 
-            // ۴. عنوان رقم گندم و نام منطقه
+            // ۴. عنوان رقم گندم
             string? varietyTitle = null;
             if (r.VarietyId is not null)
             {
@@ -78,7 +77,7 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 varietyTitle = varietyEntity?.Title;
             }
 
-            // ۳. اطلاعات بخش ۱ از پروفایل کشاورز resolve می‌شود (در supply_requests ذخیره نمی‌شود)
+            // ۵. اطلاعات بخش ۱ از پروفایل کشاورز resolve می‌شود (در supply_requests ذخیره نمی‌شود)
             var farmer = await _userRepository.GetByIdAsync(r.FarmerId, ct);
             var profile = await _context.Set<Fartak.Domain.FarmerProfile.FarmerProfile>().AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == r.FarmerId, ct);
@@ -91,7 +90,8 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                     .FirstOrDefaultAsync(x => x.Id == regionIdVo, ct);
                 regionName = regionEntity?.Name;
             }
-            // ۵. ردیف‌های نیاز با کد و عنوان فارسی
+
+            // ۶. ردیف‌های نیاز با کد و عنوان فارسی
             var needs = r.Needs
                 .Where(n => lookupById.ContainsKey(n.NeedTypeId.Value))
                 .Select(n => new SupplyRequestNeedDto(
@@ -113,10 +113,10 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 r.StatusId.Value,
                 status?.Code,
                 status?.Title,
-                r.FarmerFullName,
-                r.NationalId,
-                r.Mobile,
-                r.RegionId?.Value,
+                farmer?.FullName,
+                profile?.NationalId?.Value,
+                farmer?.PhoneNumber.Value,
+                profile?.Region?.Value,
                 regionName,
                 r.TotalAreaHectares,
                 r.WheatAreaHectares,
