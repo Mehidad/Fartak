@@ -69,5 +69,68 @@ namespace Fartak.Domain.SupplyRequest
             code: "SupplyRequest.InvalidLookup",
             message: "مقدار انتخاب‌شده در فرم معتبر نیست یا غیرفعال شده است.",
             details: new Dictionary<string, object> { ["LookupId"] = lookupId, ["Domain"] = domain });
+
+        // ---------- تخصص‌های موردنیاز ----------
+
+        public static Error EmptySpecializations(long id) => Error.Create(
+            code: "SupplyRequest.EmptySpecializations",
+            message: "برای ثبت نهایی، حداقل یک «تخصص موردنیاز» را انتخاب کنید تا کارشناس مناسب به شما معرفی شود.",
+            details: new Dictionary<string, object> { ["SupplyRequestId"] = id });
+
+        public static Error DuplicateSpecialization(long lookupId) => Error.Create(
+            code: "SupplyRequest.DuplicateSpecialization",
+            message: "یک تخصص بیش از یک بار انتخاب شده است.",
+            details: new Dictionary<string, object> { ["LookupId"] = lookupId });
+
+        public static Error InvalidSpecialization(long lookupId) => Error.Create(
+            code: "SupplyRequest.InvalidSpecialization",
+            message: "شناسه تخصص نامعتبر است.",
+            details: new Dictionary<string, object> { ["LookupId"] = lookupId });
+
+        public static Error TooManySpecializations(int max) => Error.Create(
+            code: "SupplyRequest.TooManySpecializations",
+            message: $"حداکثر {max} تخصص قابل انتخاب است.");
+
+        // ---------- لوکیشن مزرعه ----------
+
+        public static Error InvalidLatitude(decimal value) => Error.Create(
+            code: "SupplyRequest.InvalidLatitude",
+            message: "عرض جغرافیایی مزرعه باید عددی بین -۹۰ و ۹۰ باشد.",
+            details: new Dictionary<string, object> { ["Latitude"] = value });
+
+        public static Error InvalidLongitude(decimal value) => Error.Create(
+            code: "SupplyRequest.InvalidLongitude",
+            message: "طول جغرافیایی مزرعه باید عددی بین -۱۸۰ و ۱۸۰ باشد.",
+            details: new Dictionary<string, object> { ["Longitude"] = value });
+
+        public static Error IncompleteLocation() => Error.Create(
+            code: "SupplyRequest.IncompleteLocation",
+            message: "برای ثبت مکان مزرعه، هم عرض و هم طول جغرافیایی لازم است.");
+
+        // ---------- تخصیص کارشناس ----------
+
+        public static Error InvalidExpert() => Error.Create(
+            code: "SupplyRequest.InvalidExpert",
+            message: "شناسه کارشناس برای تخصیص نامعتبر است.");
+
+        public static Error NotSubmittedYet(long id) => Error.Create(
+            code: "SupplyRequest.NotSubmittedYet",
+            message: "فقط درخواست ثبت‌شده قابل تخصیص است؛ ابتدا فرم باید ثبت نهایی شود.",
+            details: new Dictionary<string, object> { ["SupplyRequestId"] = id });
+
+        public static Error ExpertNotFound(long userId) => Error.Create(
+            code: "SupplyRequest.ExpertNotFound",
+            message: "کارشناس موردنظر یافت نشد یا پروفایل کارشناس ندارد.",
+            details: new Dictionary<string, object> { ["UserId"] = userId });
+
+        public static Error ExpertNotActive(long userId) => Error.Create(
+            code: "SupplyRequest.ExpertNotActive",
+            message: "کارشناس موردنظر غیرفعال است؛ تخصیص پروندهٔ جدید به او مجاز نیست.",
+            details: new Dictionary<string, object> { ["UserId"] = userId });
+
+        public static Error ExpertAtCapacity(long userId, int maxActiveCases) => Error.Create(
+            code: "SupplyRequest.ExpertAtCapacity",
+            message: $"ظرفیت پروندهٔ کارشناس پر است (حداکثر {maxActiveCases} پروندهٔ فعال).",
+            details: new Dictionary<string, object> { ["UserId"] = userId, ["MaxActiveCases"] = maxActiveCases });
     }
 }
