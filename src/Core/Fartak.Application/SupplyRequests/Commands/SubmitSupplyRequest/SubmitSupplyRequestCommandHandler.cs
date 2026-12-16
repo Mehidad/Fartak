@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Fartak.Application.Contract;
+using Fartak.Application.SupplyRequests.Assignment;
 using Fartak.Domain.Framework;
 using Fartak.Domain.SupplyRequest;
 using Fartak.Domain.SupplyRequest.Repository;
@@ -13,15 +14,18 @@ namespace Fartak.Application.SupplyRequests.Commands.SubmitSupplyRequest
     {
         private readonly IApplicationDbContext _context;
         private readonly ISupplyRequestRepository _supplyRequestRepository;
+        private readonly ISupplyRequestAssignmentService _assignmentService;
         private readonly IUnitOfWork _unitOfWork;
 
         public SubmitSupplyRequestCommandHandler(
             IApplicationDbContext context,
             ISupplyRequestRepository supplyRequestRepository,
+            ISupplyRequestAssignmentService assignmentService,
             IUnitOfWork unitOfWork)
         {
             _context = context;
             _supplyRequestRepository = supplyRequestRepository;
+            _assignmentService = assignmentService;
             _unitOfWork = unitOfWork;
         }
 
@@ -49,12 +53,19 @@ namespace Fartak.Application.SupplyRequests.Commands.SubmitSupplyRequest
             if (submitResult.IsFailure)
                 return Result.Failure<SubmitSupplyRequestResult>(submitResult.Error);
 
+            // ۵. مچ خودکار کارشناس + اعلان ادمین‌ها + پیامک کارشناس
+            //    اگر مچ شکست (مثلاً seed وضعیت assigned نیست)، همه‌چیز برمی‌گردد و کشاورز دوباره Submit می‌کند
+            var assignment = await _assignmentService.AutoAssignAsync(supplyRequest, ct);
+            if (assignment.IsFailure)
+                return Result.Failure<SubmitSupplyRequestResult>(assignment.Error);
+
             await _unitOfWork.SaveChangesAsync(ct);
 
             return Result.Success(new SubmitSupplyRequestResult(
                 supplyRequest.Id.Value,
                 supplyRequest.TrackingCode,
-                supplyRequest.SubmittedAt!.Value));
+                supplyRequest.SubmittedAt!.Value,
+                assignment.Value.ExpertUserId));
         }
     }
 }

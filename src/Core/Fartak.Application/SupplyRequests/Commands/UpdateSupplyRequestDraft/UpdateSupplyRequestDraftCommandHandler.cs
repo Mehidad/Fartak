@@ -49,7 +49,8 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
                 waterAccessLookupId: request.WaterAccessLookupId,
                 irrigationTypeLookupId: request.IrrigationTypeLookupId,
                  varietyId: request.VarietyId,
-                needLookupIds: request.NeedLookupIds);
+                needLookupIds: request.NeedLookupIds,
+                specializationLookupIds: request.SpecializationLookupIds);
             if (form.IsFailure)
                 return Result.Failure(form.Error);
 
@@ -69,7 +70,10 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
      form.Value.WaterAccessId,
      form.Value.IrrigationTypeId,
      request.ExtraNote,
-     needs);
+     needs,
+     request.Latitude,
+     request.Longitude,
+     form.Value.Specializations);
             if (updateResult.IsFailure)
                 return Result.Failure(updateResult.Error);
 

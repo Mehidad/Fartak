@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Fartak.Application.Contract;
+using Fartak.Application.SupplyRequests.Assignment;
 using Fartak.Domain.Framework;
 using Fartak.Domain.SupplyRequest;
 using Fartak.Domain.SupplyRequest.Repository;
@@ -17,6 +18,7 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
         private readonly IApplicationDbContext _context;
         private readonly IUserRepository _userRepository;
         private readonly ISupplyRequestRepository _supplyRequestRepository;
+        private readonly ISupplyRequestAssignmentService _assignmentService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IIdGenerator<long> _idGenerator;
 
@@ -24,12 +26,14 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
             IApplicationDbContext context,
             IUserRepository userRepository,
             ISupplyRequestRepository supplyRequestRepository,
+            ISupplyRequestAssignmentService assignmentService,
             IUnitOfWork unitOfWork,
             IIdGenerator<long> idGenerator)
         {
             _context = context;
             _userRepository = userRepository;
             _supplyRequestRepository = supplyRequestRepository;
+            _assignmentService = assignmentService;
             _unitOfWork = unitOfWork;
             _idGenerator = idGenerator;
         }
@@ -50,9 +54,10 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
                 waterSourceLookupId: request.WaterSourceLookupId,
                 waterAccessLookupId: request.WaterAccessLookupId,
                 irrigationTypeLookupId: request.IrrigationTypeLookupId,
-               
+
                 varietyId: request.VarietyId,
-                needLookupIds: request.NeedLookupIds);
+                needLookupIds: request.NeedLookupIds,
+                specializationLookupIds: request.SpecializationLookupIds);
             if (form.IsFailure)
                 return Result.Failure<CreateSupplyRequestResult>(form.Error);
 
@@ -86,11 +91,16 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
      form.Value.WaterAccessId,
      form.Value.IrrigationTypeId,
      request.ExtraNote,
-     needs);
+     needs,
+     request.Latitude,
+     request.Longitude,
+     form.Value.Specializations);
             if (createResult.IsFailure)
                 return Result.Failure<CreateSupplyRequestResult>(createResult.Error);
 
-            // ۶. اگر دکمهٔ «ثبت درخواست و ادامه» زده شده، همان لحظه ثبت نهایی می‌کنیم
+            var assignedExpertUserId = default(long?);
+
+            // ۶. اگر دکمهٔ «ثبت درخواست و ادامه» زده شده، همان لحظه ثبت نهایی + مچ خودکار کارشناس
             if (!request.IsDraft)
             {
                 var submittedStatus = await SupplyRequestStatusLookup.GetByCodeAsync(
@@ -101,12 +111,19 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
                 var submitResult = createResult.Value.Submit(submittedStatus.Value);
                 if (submitResult.IsFailure)
                     return Result.Failure<CreateSupplyRequestResult>(submitResult.Error);
+
+                var assignment = await _assignmentService.AutoAssignAsync(createResult.Value, ct);
+                if (assignment.IsFailure)
+                    return Result.Failure<CreateSupplyRequestResult>(assignment.Error);
+
+                assignedExpertUserId = assignment.Value.ExpertUserId;
             }
 
             await _supplyRequestRepository.AddAsync(createResult.Value, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
-            return Result.Success(new CreateSupplyRequestResult(id.Value, trackingCode, request.IsDraft));
+            return Result.Success(new CreateSupplyRequestResult(
+                id.Value, trackingCode, request.IsDraft, assignedExpertUserId));
         }
     }
 }
