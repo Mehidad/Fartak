@@ -23,6 +23,7 @@ namespace Fartak.Application.SupplyRequests
         public const string WaterAccessDomain = "water_access";
         public const string IrrigationTypeDomain = "irrigation_type";
         public const string NeedTypeDomain = "supply_need_type";
+        public const string ExpertSpecializationDomain = "expert_specialization";
 
         public static async Task<Result<FormLookups>> ResolveAsync(
             IApplicationDbContext context,
@@ -32,14 +33,16 @@ namespace Fartak.Application.SupplyRequests
             long? waterSourceLookupId,
             long? waterAccessLookupId,
             long? irrigationTypeLookupId,
-           
+
             long? varietyId,
-            IReadOnlyList<long>? needLookupIds)
+            IReadOnlyList<long>? needLookupIds,
+            IReadOnlyList<long>? specializationLookupIds = null)
         {
             var domains = new[]
             {
                 LandOwnershipDomain, SoilTestStatusDomain, WaterSourceDomain,
-                WaterAccessDomain, IrrigationTypeDomain, NeedTypeDomain
+                WaterAccessDomain, IrrigationTypeDomain, NeedTypeDomain,
+                ExpertSpecializationDomain
             };
 
             var lookupRows = await context.Set<Fartak.Domain.Lookup.Lookup>()
@@ -68,8 +71,6 @@ namespace Fartak.Application.SupplyRequests
             var irrigationType = ResolveSingle(byId, irrigationTypeLookupId, IrrigationTypeDomain);
             if (irrigationType.IsFailure)
                 return Result.Failure<FormLookups>(irrigationType.Error);
-
-           
 
             // رقم گندم — باید رقم فعالِ کاتالوگ باشد (فرم: «هنوز انتخاب نکرده‌ام» = تهی)
             VarietyId? variety = null;
@@ -105,6 +106,27 @@ namespace Fartak.Application.SupplyRequests
                 }
             }
 
+            // تخصص‌های موردنیاز — بدون تکرار و همه از دامنهٔ expert_specialization
+            // (همان دامنه‌ای که تخصص کارشناس‌ها از آن تعریف می‌شود تا مچ‌کردن بر مبنای مشترک انجام شود)
+            var specializations = new List<LookupId>();
+            if (specializationLookupIds is not null && specializationLookupIds.Count > 0)
+            {
+                var seen = new HashSet<long>();
+                foreach (var specId in specializationLookupIds)
+                {
+                    if (specId <= 0)
+                        return Result.Failure<FormLookups>(SupplyRequestErrors.InvalidSpecialization(specId));
+
+                    if (!seen.Add(specId))
+                        return Result.Failure<FormLookups>(SupplyRequestErrors.DuplicateSpecialization(specId));
+
+                    if (!byId.TryGetValue(specId, out var specRow) || specRow.Domain != ExpertSpecializationDomain)
+                        return Result.Failure<FormLookups>(SupplyRequestErrors.InvalidLookup(specId, ExpertSpecializationDomain));
+
+                    specializations.Add(LookupId.From(specId));
+                }
+            }
+
             return Result.Success(new FormLookups(
      landOwnership.Value,
      soilTestStatus.Value,
@@ -112,7 +134,8 @@ namespace Fartak.Application.SupplyRequests
      waterAccess.Value,
      irrigationType.Value,
      variety,
-     needs));
+     needs,
+     specializations));
         }
 
         // تهی/صفر = فیلد اختیاری خالی؛ عدد غیرموجود یا از دامنهٔ دیگر = خطا
@@ -149,7 +172,6 @@ namespace Fartak.Application.SupplyRequests
     }
 
     // خروجی اعتبارسنجی فرم — همهٔ شناسه‌ها VO معتبرند
-    // خروجی اعتبارسنجی فرم — همهٔ شناسه‌ها VO معتبرند
     public sealed record FormLookups(
         LookupId? LandOwnershipId,
         LookupId? SoilTestStatusId,
@@ -157,5 +179,6 @@ namespace Fartak.Application.SupplyRequests
         LookupId? WaterAccessId,
         LookupId? IrrigationTypeId,
         VarietyId? Variety,
-        IReadOnlyList<LookupId> Needs);
+        IReadOnlyList<LookupId> Needs,
+        IReadOnlyList<LookupId> Specializations);
 }

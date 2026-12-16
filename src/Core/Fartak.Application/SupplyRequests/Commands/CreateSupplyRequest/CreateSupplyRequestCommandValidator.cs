@@ -25,6 +25,18 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
                 .Must(ids => ids is null || ids.Count <= 8)
                     .WithMessage("حداکثر ۸ مورد نیاز قابل انتخاب است.")
                 .ForEach(id => id.GreaterThan(0));
+
+            RuleFor(x => x.SpecializationLookupIds)
+                .Must(ids => ids is null || ids.Count <= 5)
+                    .WithMessage("حداکثر ۵ تخصص موردنیاز قابل انتخاب است.")
+                .ForEach(id => id.GreaterThan(0));
+
+            RuleFor(x => x.Latitude)
+                .InclusiveBetween(-90m, 90m).When(x => x.Latitude.HasValue)
+                .WithMessage("عرض جغرافیایی مزرعه باید بین -۹۰ و ۹۰ باشد.");
+            RuleFor(x => x.Longitude)
+                .InclusiveBetween(-180m, 180m).When(x => x.Longitude.HasValue)
+                .WithMessage("طول جغرافیایی مزرعه باید بین -۱۸۰ و ۱۸۰ باشد.");
         }
     }
 }

@@ -15,6 +15,7 @@ namespace Fartak.Application.SupplyRequests
         public const string Domain = "supply_request_status";
         public const string Draft = "draft";
         public const string Submitted = "submitted";
+        public const string Assigned = "assigned"; // پس از تخصیص کارشناس (خودکار یا دستی)
         public const string Canceled = "canceled";
 
         public static async Task<Result<LookupId>> GetByCodeAsync(

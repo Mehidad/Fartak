@@ -19,5 +19,8 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
     long? WaterAccessLookupId,
     long? IrrigationTypeLookupId,
     IReadOnlyList<long>? NeedLookupIds,
-    string? ExtraNote) : ICommand;
+    string? ExtraNote,
+    IReadOnlyList<long>? SpecializationLookupIds = null,
+    decimal? Latitude = null,
+    decimal? Longitude = null) : ICommand;
 }
