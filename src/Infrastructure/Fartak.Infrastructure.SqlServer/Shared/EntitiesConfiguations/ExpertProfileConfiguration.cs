@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 // نگاشت تجمع ExpertProfile به جدول expert_profiles — مطابق fartak_schema_v0.9
-
+// ستون‌های مچ‌کردن: score (امتیاز عملکرد ۰..۱۰۰)، base_latitude/base_longitude (مبنای فاصله)
+// تخصص‌های ساختاریافته در جدول expert_specializations نگه‌داری می‌شوند.
 namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
 {
     public sealed class ExpertProfileConfiguration : IEntityTypeConfiguration<Fartak.Domain.ExpertProfile.ExpertProfile>
@@ -45,7 +46,23 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .HasColumnType("nvarchar(max)")
                 .HasColumnName("meta");
 
+            // فاکتورهای مچ‌کردن — امتیاز پیش‌فرض ۵۰ یعنی «همهٔ کارشناس‌ها در شروع کار هم‌سطح»
+            builder.Property(x => x.Score)
+                .HasPrecision(5, 2)
+                .IsRequired()
+                .HasDefaultValue(Fartak.Domain.ExpertProfile.ExpertProfile.DefaultScore)
+                .HasColumnName("score");
+
+            builder.Property(x => x.BaseLatitude)
+                .HasPrecision(9, 6)
+                .HasColumnName("base_latitude");
+
+            builder.Property(x => x.BaseLongitude)
+                .HasPrecision(9, 6)
+                .HasColumnName("base_longitude");
+
             builder.HasMany(x => x.CoveredRegions).WithOne().HasForeignKey("ExpertProfileId").OnDelete(DeleteBehavior.Cascade);
+            builder.HasMany(x => x.Specializations).WithOne().HasForeignKey("ExpertProfileId").OnDelete(DeleteBehavior.Cascade);
 
             builder.HasOne<Fartak.Domain.User.User>().WithOne().HasForeignKey<Fartak.Domain.ExpertProfile.ExpertProfile>(x => x.Id).OnDelete(DeleteBehavior.Cascade);
 

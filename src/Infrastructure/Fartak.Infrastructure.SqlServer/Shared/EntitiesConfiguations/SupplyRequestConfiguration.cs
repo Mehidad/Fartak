@@ -5,6 +5,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 // نگاشت تجمع SupplyRequest به جدول supply_requests — سند «فرم درخواست نهاده» مطابق فیگما
 // بخش ۱ فرم (نام/کد ملی/موبایل/منطقه) در supply_requests ذخیره نمی‌شود؛ منبع حقیقت آن
 // پروفایل کشاورز است (users.full_name + farmer_profiles) و هنگام خواندن از آن‌جا resolve می‌شود.
+//
+// ستون‌های مچ‌کردن کارشناس:
+//   latitude/longitude            — لوکیشن مزرعه (اختیاری؛ برای فاکتور فاصله)
+//   assigned_expert_id            — کارشناس تخصیص‌یافته (خودکار/دستی)
+//   assigned_at                   — زمان تخصیص
+//   assignment_source_id          — lookup: assignment_source (auto/manual)
+//   assignment_score              — امتیاز مچ هنگام تخصیص (۰..۱۰۰) برای شفافیت ادمین
+//   assignment_note               — یادداشت ادمین در تخصیص دستی
 namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
 {
     public sealed class SupplyRequestConfiguration : IEntityTypeConfiguration<Fartak.Domain.SupplyRequest.SupplyRequest>
@@ -40,7 +48,7 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .IsRequired()
                 .HasColumnName("status_id");
 
-           
+
             // بخش ۲ — مشخصات زمین و کشت
             builder.Property(x => x.TotalAreaHectares)
                 .HasPrecision(9, 2)
@@ -61,6 +69,15 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
             builder.Property(x => x.LandAddress)
                 .HasMaxLength(500)
                 .HasColumnName("land_address");
+
+            // لوکیشن مزرعه — مبنای محاسبهٔ فاصلهٔ کارشناس تا مزرعه
+            builder.Property(x => x.Latitude)
+                .HasPrecision(9, 6)
+                .HasColumnName("latitude");
+
+            builder.Property(x => x.Longitude)
+                .HasPrecision(9, 6)
+                .HasColumnName("longitude");
 
             // بخش ۳ — وضعیت منابع زمین
             builder.Property(x => x.SoilTestStatusId)
@@ -84,6 +101,26 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .HasMaxLength(1000)
                 .HasColumnName("extra_note");
 
+            // تخصیص کارشناس
+            builder.Property(x => x.AssignedExpertId)
+                .HasConversion(v => v.Value, v => Fartak.Domain.User.UserId.From(v))
+                .HasColumnName("assigned_expert_id");
+
+            builder.Property(x => x.AssignedAt)
+                .HasColumnName("assigned_at");
+
+            builder.Property(x => x.AssignmentSourceId)
+                .HasConversion(v => v.Value, v => Fartak.Domain.Common.LookupId.From(v))
+                .HasColumnName("assignment_source_id");
+
+            builder.Property(x => x.AssignmentScore)
+                .HasPrecision(5, 2)
+                .HasColumnName("assignment_score");
+
+            builder.Property(x => x.AssignmentNote)
+                .HasMaxLength(500)
+                .HasColumnName("assignment_note");
+
             builder.Property(x => x.SubmittedAt)
                 .HasColumnName("submitted_at");
 
@@ -98,8 +135,9 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .IsRequired()
                 .HasColumnName("updated_at");
 
-            // ردیف‌های نیاز — فرزندِ ریشه با حذف آبشاری
+            // ردیف‌های نیاز و تخصص‌های موردنیاز — فرزندِ ریشه با حذف آبشاری
             builder.HasMany(x => x.Needs).WithOne().HasForeignKey("SupplyRequestId").OnDelete(DeleteBehavior.Cascade);
+            builder.HasMany(x => x.Specializations).WithOne().HasForeignKey("SupplyRequestId").OnDelete(DeleteBehavior.Cascade);
 
             builder.HasOne<Fartak.Domain.User.User>().WithMany().HasForeignKey(x => x.FarmerId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.StatusId).OnDelete(DeleteBehavior.Restrict);
@@ -109,10 +147,13 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.WaterSourceId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.WaterAccessId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.IrrigationTypeId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne<Fartak.Domain.User.User>().WithMany().HasForeignKey(x => x.AssignedExpertId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.AssignmentSourceId).OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(x => x.TrackingCode).IsUnique();
             builder.HasIndex(x => x.FarmerId);
             builder.HasIndex(x => x.StatusId);
+            builder.HasIndex(x => x.AssignedExpertId);
         }
     }
 }

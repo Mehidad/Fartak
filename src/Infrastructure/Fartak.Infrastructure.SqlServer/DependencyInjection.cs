@@ -29,10 +29,15 @@ namespace Fartak.Infrastructure.SqlServer
             services.AddScoped<Fartak.Domain.User.Repository.IUserRepository, User.UserRepository>();
             services.AddTransient<Fartak.Domain.SupplyRequest.Repository.ISupplyRequestRepository, SupplyRequest.SupplyRequestRepository>();
 
+            // مچ‌کردن و تخصیص کارشناس به درخواست نهاده
+            services.AddScoped<Fartak.Application.Contract.IExpertMatchingService, Fartak.Application.SupplyRequests.Matching.ExpertMatchingService>();
+            services.AddScoped<Fartak.Application.SupplyRequests.Assignment.ISupplyRequestAssignmentService, Fartak.Application.SupplyRequests.Assignment.SupplyRequestAssignmentService>();
+
             services.Configure<Auth.JwtOptions>(configuration.GetSection(Auth.JwtOptions.SectionName));
 
             services.AddScoped<Fartak.Application.Contract.ITokenService, Auth.JwtTokenGenerator>();
             services.AddScoped<Fartak.Application.Contract.ISmsOtpSender, Auth.SmsOtpSender>();
+            services.AddScoped<Fartak.Application.Contract.ISmsSender, Auth.SmsSender>();
             services.AddTransient<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<FartakDbContext>());
             return services;
