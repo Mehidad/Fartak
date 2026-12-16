@@ -11,27 +11,35 @@ using Fartak.Domain.User;
 namespace Fartak.Domain.SupplyRequest
 {
     // درخواست نهادهٔ کشاورز (جدول supply_requests) + ردیف‌های نیاز (supply_request_needs)
+    // + تخصص‌های موردنیاز (supply_request_specializations)
     // سندِ «فرم درخواست نهاده — سطح ۱» مطابق فیگما:
     //   بخش ۱ اطلاعات کشاورز (اسنپ‌شات نمایشی)، بخش ۲ مشخصات زمین و کشت،
     //   بخش ۳ وضعیت منابع زمین، بخش ۴ نیازهای چندانتخابی + توضیحات تکمیلی.
     //
     // چرخهٔ حیات با lookup مدیریت می‌شود (domain=supply_request_status) — الگوی ProcurementBatch؛
     // کد وضعیت در Application از جدول lookups حل می‌شود و تجمع فقط LookupId نگه می‌دارد.
-    // تا Submit شدن (SubmittedAt تهی) همه‌چیز قابل ویرایش است؛ پس از ثبت فقط لغو ممکن است.
+    // تا Submit شدن (SubmittedAt تهی) همه‌چیز قابل ویرایش است؛ پس از ثبت فقط لغو و تخصیص کارشناس ممکن است.
+    //
+    // تخصیص کارشناس: پس از Submit، لایهٔ Application بهترین کارشناس را مچ می‌کند (تخصص > امتیاز > فاصله)
+    // و با AssignExpert ثبت می‌کند؛ ادمین هم می‌تواند دستی تخصیص دهد یا کارشناس را عوض کند.
+    // لوکیشن مزرعه (Latitude/Longitude) برای فاکتور «فاصلهٔ کارشناس تا مزرعه» است و اختیاری است.
     public sealed class SupplyRequest : AggregateRoot<SupplyRequestId>
     {
-      
+
         public const int MaxTrackingCodeLength = 30;
         public const int MaxLandAddressLength = 500;
         public const int MaxExtraNoteLength = 1000;
         public const int MaxNeeds = 8;
+        public const int MaxSpecializations = 5;
+        public const int MaxAssignmentNoteLength = 500;
 
         private readonly List<SupplyRequestNeed> _needs = new();
+        private readonly List<SupplyRequestSpecialization> _specializations = new();
 
         public UserId FarmerId { get; private set; }               // کشاورز درخواست‌کننده
         public string TrackingCode { get; private set; }           // کد رهگیری نمایشی (یکتا)
         public LookupId StatusId { get; private set; }             // lookup: supply_request_status
-        
+
         public decimal? TotalAreaHectares { get; private set; }    // مساحت کل زمین (هکتار)
         public decimal? WheatAreaHectares { get; private set; }    // سطح زیر کشت گندم (هکتار)
         public LookupId? LandOwnershipId { get; private set; }     // مالکیت زمین
@@ -42,11 +50,25 @@ namespace Fartak.Domain.SupplyRequest
         public LookupId? WaterAccessId { get; private set; }       // کیفیت دسترسی به آب
         public LookupId? IrrigationTypeId { get; private set; }    // روش آبیاری
         public string? ExtraNote { get; private set; }             // توضیحات تکمیلی
+
+        // لوکیشن مزرعه (بخش ۲ فرم — اختیاری) — مبنای محاسبهٔ فاصلهٔ کارشناس تا مزرعه
+        public decimal? Latitude { get; private set; }
+        public decimal? Longitude { get; private set; }
+
+        // تخصیص کارشناس (پس از Submit) — AssignmentScore امتیاز مچ هنگام تخصیص است
+        // (شفافیت برای ادمین: چرا این کارشناس انتخاب شد)؛ تخصیص مجدد مقادیر را بازنویسی می‌کند.
+        public UserId? AssignedExpertId { get; private set; }
+        public DateTime? AssignedAt { get; private set; }
+        public LookupId? AssignmentSourceId { get; private set; }  // lookup: assignment_source (auto/manual)
+        public decimal? AssignmentScore { get; private set; }      // امتیاز کل مچ (۰..۱۰۰) یا تهی برای تخصیص دستی
+        public string? AssignmentNote { get; private set; }
+
         public DateTime? SubmittedAt { get; private set; }         // زمان ثبت نهایی
         public DateTime? CanceledAt { get; private set; }          // زمان لغو
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }
         public IReadOnlyCollection<SupplyRequestNeed> Needs => _needs.AsReadOnly();
+        public IReadOnlyCollection<SupplyRequestSpecialization> Specializations => _specializations.AsReadOnly();
 
         private SupplyRequest() { } // برای EF Core
 
@@ -60,7 +82,6 @@ namespace Fartak.Domain.SupplyRequest
             UpdatedAt = CreatedAt;
         }
 
-        // ساخت درخواست به‌صورت «پیش‌نویس»؛ ثبت نهایی با Submit انجام می‌شود
         // ساخت درخواست به‌صورت «پیش‌نویس»؛ ثبت نهایی با Submit انجام می‌شود
         // بخش ۱ فرم (اطلاعات هویتی کشاورز) اینجا ذخیره نمی‌شود — منبع حقیقتش پروفایل کشاورز است
         public static Result<SupplyRequest> Create(
@@ -78,7 +99,10 @@ namespace Fartak.Domain.SupplyRequest
             LookupId? waterAccessId,
             LookupId? irrigationTypeId,
             string? extraNote,
-            IEnumerable<(SupplyRequestNeedId Id, LookupId NeedTypeId)>? needs)
+            IEnumerable<(SupplyRequestNeedId Id, LookupId NeedTypeId)>? needs,
+            decimal? latitude = null,
+            decimal? longitude = null,
+            IEnumerable<LookupId>? specializations = null)
         {
             if (id is null || id.Value <= 0 || farmerId is null || farmerId.Value <= 0)
                 return Result.Failure<SupplyRequest>(Error.NullValue);
@@ -93,7 +117,8 @@ namespace Fartak.Domain.SupplyRequest
 
             var applyResult = request.ApplyForm(
                 totalAreaHectares, wheatAreaHectares, landOwnershipId, varietyId, landAddress,
-                soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote);
+                soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote,
+                latitude, longitude);
             if (applyResult.IsFailure)
                 return Result.Failure<SupplyRequest>(applyResult.Error);
 
@@ -101,9 +126,13 @@ namespace Fartak.Domain.SupplyRequest
             if (needsResult.IsFailure)
                 return Result.Failure<SupplyRequest>(needsResult.Error);
 
+            var specializationsResult = request.ReplaceSpecializations(specializations?.ToList());
+            if (specializationsResult.IsFailure)
+                return Result.Failure<SupplyRequest>(specializationsResult.Error);
+
             return Result.Success(request);
         }
-        // ویرایش پیش‌نویس — تا قبل از ثبت نهایی آزاد است (ذخیرهٔ خودکار فرم هم از همین مسیر می‌رود)
+
         // ویرایش پیش‌نویس — تا قبل از ثبت نهایی آزاد است (ذخیرهٔ خودکار فرم هم از همین مسیر می‌رود)
         public Result UpdateDraft(
             decimal? totalAreaHectares,
@@ -116,14 +145,18 @@ namespace Fartak.Domain.SupplyRequest
             LookupId? waterAccessId,
             LookupId? irrigationTypeId,
             string? extraNote,
-            IReadOnlyList<(SupplyRequestNeedId Id, LookupId NeedTypeId)>? needs)
+            IReadOnlyList<(SupplyRequestNeedId Id, LookupId NeedTypeId)>? needs,
+            decimal? latitude = null,
+            decimal? longitude = null,
+            IReadOnlyList<LookupId>? specializations = null)
         {
             if (SubmittedAt is not null)
                 return Result.Failure(SupplyRequestErrors.AlreadySubmitted(Id.Value));
 
             var applyResult = ApplyForm(
                 totalAreaHectares, wheatAreaHectares, landOwnershipId, varietyId, landAddress,
-                soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote);
+                soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote,
+                latitude, longitude);
             if (applyResult.IsFailure)
                 return Result.Failure(applyResult.Error);
 
@@ -131,9 +164,14 @@ namespace Fartak.Domain.SupplyRequest
             if (needsResult.IsFailure)
                 return Result.Failure(needsResult.Error);
 
+            var specializationsResult = ReplaceSpecializations(specializations);
+            if (specializationsResult.IsFailure)
+                return Result.Failure(specializationsResult.Error);
+
             return Result.Success();
         }
-        // ثبت نهایی — «ثبت درخواست و ادامه»: فرم باید کامل باشد
+
+        // ثبت نهایی — «ثبت درخواست و ادامه»: فرم باید کامل باشد؛ پس از این، مچ‌کردن کارشناس انجام می‌شود
         public Result Submit(LookupId submittedStatusId)
         {
             if (submittedStatusId is null || submittedStatusId.Value <= 0)
@@ -155,6 +193,10 @@ namespace Fartak.Domain.SupplyRequest
 
             if (_needs.Count == 0)
                 return Result.Failure(SupplyRequestErrors.EmptyNeeds(Id.Value));
+
+            // تخصص موردنیاز — شرط مچ‌کردن کارشناس؛ کشاورز باید حداقل یک تخصص کلی انتخاب کند
+            if (_specializations.Count == 0)
+                return Result.Failure(SupplyRequestErrors.EmptySpecializations(Id.Value));
 
             if (string.IsNullOrWhiteSpace(LandAddress))
                 return Result.Failure(SupplyRequestErrors.IncompleteForm("نشانی دقیق زمین را وارد کنید."));
@@ -190,6 +232,38 @@ namespace Fartak.Domain.SupplyRequest
             return Result.Success();
         }
 
+        // تخصیص کارشناس — خودکار (مچ سیستم) یا دستی (ادمین)؛ تخصیص مجدد با کارشناس دیگر هم مجاز است
+        // تا وقتی درخواست لغو نشده باشد. امتیاز مچ و یادداشت برای شفافیت ادمین نگه داشته می‌شوند.
+        public Result AssignExpert(
+            UserId expertId,
+            LookupId assignedStatusId,
+            LookupId? assignmentSourceId,
+            decimal? matchScore,
+            string? note)
+        {
+            if (expertId is null || expertId.Value <= 0)
+                return Result.Failure(SupplyRequestErrors.InvalidExpert());
+
+            if (assignedStatusId is null || assignedStatusId.Value <= 0)
+                return Result.Failure(SupplyRequestErrors.NullStatus());
+
+            if (CanceledAt is not null)
+                return Result.Failure(SupplyRequestErrors.AlreadyCanceled(Id.Value));
+
+            if (SubmittedAt is null)
+                return Result.Failure(SupplyRequestErrors.NotSubmittedYet(Id.Value));
+
+            AssignedExpertId = expertId;
+            AssignedAt = DateTime.UtcNow;
+            AssignmentSourceId = assignmentSourceId;
+            AssignmentScore = matchScore;
+            AssignmentNote = Normalize(note);
+            StatusId = assignedStatusId;
+            UpdatedAt = AssignedAt.Value;
+
+            return Result.Success();
+        }
+
         // اعمال فیلدهای فرم — بین Create و UpdateDraft مشترک است
         private Result ApplyForm(
             decimal? totalAreaHectares,
@@ -201,7 +275,9 @@ namespace Fartak.Domain.SupplyRequest
             LookupId? waterSourceId,
             LookupId? waterAccessId,
             LookupId? irrigationTypeId,
-            string? extraNote)
+            string? extraNote,
+            decimal? latitude = null,
+            decimal? longitude = null)
         {
             if ((totalAreaHectares.HasValue && totalAreaHectares.Value < 0) ||
                 (wheatAreaHectares.HasValue && wheatAreaHectares.Value < 0))
@@ -210,6 +286,16 @@ namespace Fartak.Domain.SupplyRequest
             if (totalAreaHectares.HasValue && wheatAreaHectares.HasValue &&
                 wheatAreaHectares.Value > totalAreaHectares.Value)
                 return Result.Failure(SupplyRequestErrors.WheatAreaGreaterThanTotal());
+
+            // لوکیشن مزرعه — اختیاری؛ اما اگر ثبت شود هر دو مختصه لازم است
+            if (latitude.HasValue != longitude.HasValue)
+                return Result.Failure(SupplyRequestErrors.IncompleteLocation());
+
+            if (latitude.HasValue && (latitude.Value < -90m || latitude.Value > 90m))
+                return Result.Failure(SupplyRequestErrors.InvalidLatitude(latitude.Value));
+
+            if (longitude.HasValue && (longitude.Value < -180m || longitude.Value > 180m))
+                return Result.Failure(SupplyRequestErrors.InvalidLongitude(longitude.Value));
 
             TotalAreaHectares = totalAreaHectares;
             WheatAreaHectares = wheatAreaHectares;
@@ -221,6 +307,8 @@ namespace Fartak.Domain.SupplyRequest
             WaterAccessId = waterAccessId;
             IrrigationTypeId = irrigationTypeId;
             ExtraNote = Normalize(extraNote);
+            Latitude = latitude;
+            Longitude = longitude;
             UpdatedAt = DateTime.UtcNow;
 
             return Result.Success();
@@ -246,6 +334,30 @@ namespace Fartak.Domain.SupplyRequest
             _needs.Clear();
             foreach (var row in rows)
                 _needs.Add(SupplyRequestNeed.Create(row.Id, row.NeedTypeId));
+
+            return Result.Success();
+        }
+
+        private Result ReplaceSpecializations(IReadOnlyList<LookupId>? specializationIds)
+        {
+            var rows = specializationIds ?? new List<LookupId>();
+
+            if (rows.Count > MaxSpecializations)
+                return Result.Failure(SupplyRequestErrors.TooManySpecializations(MaxSpecializations));
+
+            var seen = new HashSet<long>();
+            foreach (var row in rows)
+            {
+                if (row is null || row.Value <= 0)
+                    return Result.Failure(SupplyRequestErrors.InvalidSpecialization(row?.Value ?? 0));
+
+                if (!seen.Add(row.Value))
+                    return Result.Failure(SupplyRequestErrors.DuplicateSpecialization(row.Value));
+            }
+
+            _specializations.Clear();
+            foreach (var row in rows)
+                _specializations.Add(SupplyRequestSpecialization.Create(row));
 
             return Result.Success();
         }

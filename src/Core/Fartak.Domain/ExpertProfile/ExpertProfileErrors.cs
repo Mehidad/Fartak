@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Fartak.Domain.Framework;
 
@@ -13,6 +12,15 @@ namespace Fartak.Domain.ExpertProfile
             => Error.Create(
                 code: "ExpertProfile.NullReference",
                 message: "مقادیر اجباری پروفایل کارشناس ارسال نشده است.");
+
+        public static Error NotFound(long userId)
+            => Error.Create(
+                code: "ExpertProfile.NotFound",
+                message: "پروفایل کارشناس برای این کاربر یافت نشد.",
+                details: new Dictionary<string, object>
+                {
+                    ["UserId"] = userId
+                });
 
         public static Error InvalidSpecialty(string specialty)
             => Error.Create(
@@ -40,6 +48,38 @@ namespace Fartak.Domain.ExpertProfile
                 {
                     ["MaxDailyVisits"] = maxDailyVisits
                 });
+
+        public static Error InvalidScore(decimal score)
+            => Error.Create(
+                code: "ExpertProfile.InvalidScore",
+                message: "امتیاز کارشناس باید عددی بین ۰ تا ۱۰۰ باشد.",
+                details: new Dictionary<string, object>
+                {
+                    ["Score"] = score
+                });
+
+        public static Error InvalidLatitude(decimal latitude)
+            => Error.Create(
+                code: "ExpertProfile.InvalidLatitude",
+                message: "عرض جغرافیایی باید عددی بین -۹۰ و ۹۰ باشد.",
+                details: new Dictionary<string, object>
+                {
+                    ["Latitude"] = latitude
+                });
+
+        public static Error InvalidLongitude(decimal longitude)
+            => Error.Create(
+                code: "ExpertProfile.InvalidLongitude",
+                message: "طول جغرافیایی باید عددی بین -۱۸۰ و ۱۸۰ باشد.",
+                details: new Dictionary<string, object>
+                {
+                    ["Longitude"] = longitude
+                });
+
+        public static Error IncompleteLocation()
+            => Error.Create(
+                code: "ExpertProfile.IncompleteLocation",
+                message: "برای ثبت مکان کارشناس، هم عرض و هم طول جغرافیایی لازم است.");
 
         public static Error ExpertAlreadyActive(long userId)
             => Error.Create(
