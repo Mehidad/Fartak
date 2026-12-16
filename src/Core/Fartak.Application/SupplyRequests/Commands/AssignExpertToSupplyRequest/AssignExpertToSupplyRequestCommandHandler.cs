@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using Fartak.Application.Contract;
 using Fartak.Application.SupplyRequests.Assignment;
 using Fartak.Domain.Framework;
 using Fartak.Domain.SupplyRequest;
