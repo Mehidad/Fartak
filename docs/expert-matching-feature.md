@@ -19,18 +19,33 @@
 
 ## ۲) تغییرات دیتابیس (migration)
 
-migration آماده در ریپو push شده است: `20261216110808_ExpertMatchingAndRemoveIdentity`
-(شامل تغییرات وظیفهٔ قبل — حذف فیلدهای هویتی از supply_requests — و همهٔ ستون‌ها/جدول‌های مچ‌کردن).
-پس از pull فقط کافی است:
+migration در ریپو check-in نشده است — طبق روال پروژه، روی دستگاه توسعه تولید می‌شود.
+(دلیل: فایل‌های Designer/Snapshot حجیم‌اند و EF باید همان‌جا یکدست تولیدشان کند.)
+
+**گام ۱ — پیش‌نیاز امنیتی (در SSMS روی FartakDb):**
+EF هنگام ساخت migration، ستون `region_id` حذف‌شده را با ستون تازهٔ `assignment_source_id`
+(هر دو bigint nullable) «rename» می‌کند؛ اگر ردیف‌های قدیمی region داشته باشند، FK جدید به
+lookups می‌شکند. با NULL کردن مقادیر قدیمی، rename کاملاً بی‌خطر می‌شود و وضعیت نهایی schema
+دقیقاً برابر drop/add است (دادهٔ منطقه پس از طراحی جدید وظیفهٔ قبل، در farmer_profiles زندگی می‌کند):
+
+```sql
+IF COL_LENGTH('supply_requests', 'region_id') IS NOT NULL
+    UPDATE supply_requests SET region_id = NULL;
+```
+
+فایل آماده: `docs/sql/pre-migration-null-region.sql`
+
+**گام ۲ — تولید و اعمال migration:**
 
 ```bash
+dotnet ef migrations add ExpertMatchingAndRemoveIdentity \
+  --project src/Infrastructure/Fartak.Infrastructure.SqlServer \
+  --startup-project src/API/Fartak.API
+
 dotnet ef database update \
   --project src/Infrastructure/Fartak.Infrastructure.SqlServer \
   --startup-project src/API/Fartak.API
 ```
-
-نکته: `region_id` قدیمی drop می‌شود و `assignment_source_id` به‌عنوان ستون تازه ساخته می‌شود
-(تغییر نام داده‌های منطقه به منبع تخصیص غلط بود — عمداً drop/add انجام شده است).
 
 `Up()` شامل این موارد است:
 
