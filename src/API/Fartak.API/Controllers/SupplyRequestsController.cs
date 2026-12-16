@@ -24,7 +24,7 @@ namespace Fartak.API.Controllers
 
         public SupplyRequestsController(IMediator mediator) => _mediator = mediator;
 
-        /// <summary>ثبت «فرم درخواست نهاده» — با isDraft=true پیش‌نویس ذخیره می‌شود، با false بلافاصله ثبت نهایی می‌شود</summary>
+        /// <summary>ثبت «فرم درخواست نهاده» — با isDraft=true پیش‌نویس ذخیره می‌شود، با false بلافاصله ثبت نهایی + مچ کارشناس</summary>
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] SaveSupplyRequestRequest request, CancellationToken ct)
         {
@@ -45,7 +45,10 @@ namespace Fartak.API.Controllers
                 request.WaterAccessLookupId,
                 request.IrrigationTypeLookupId,
                 request.NeedLookupIds,
-                request.ExtraNote), ct);
+                request.ExtraNote,
+                request.SpecializationLookupIds,
+                request.Latitude,
+                request.Longitude), ct);
 
             return result.IsSuccess
                 ? Ok(result.Value)
@@ -74,14 +77,17 @@ namespace Fartak.API.Controllers
                 request.WaterAccessLookupId,
                 request.IrrigationTypeLookupId,
                 request.NeedLookupIds,
-                request.ExtraNote), ct);
+                request.ExtraNote,
+                request.SpecializationLookupIds,
+                request.Latitude,
+                request.Longitude), ct);
 
             return result.IsSuccess
                 ? Ok(new { message = "پیش‌نویس ذخیره شد" })
                 : BadRequest(result.Error);
         }
 
-        /// <summary>ثبت نهایی پیش‌نویس — دکمهٔ «ثبت درخواست و ادامه» (کامل‌بودن فرم در دامنه چک می‌شود)</summary>
+        /// <summary>ثبت نهایی پیش‌نویس — دکمهٔ «ثبت درخواست و ادامه» (کامل‌بودن فرم در دامنه چک می‌شود و بلافاصله مچ کارشناس انجام می‌شود)</summary>
         [HttpPost("{id:long}/submit")]
         public async Task<IActionResult> Submit(long id, CancellationToken ct)
         {
@@ -154,8 +160,11 @@ namespace Fartak.API.Controllers
     }
 
     // بدنهٔ مشترک POST / و PUT /{id}/draft — JSON camelCase سمت کلاینت
-    // بخش ۱ فرم (نام/کد ملی/موبایل/منطقه) دیگر در بدنه پذیرفته نمی‌شود؛ منبع حقیقت آن پروفایل کشاورز است:
+    // بخش ۱ فرم (نام/کد ملی/موبایل/منطقه) در بدنه پذیرفته نمی‌شود؛ منبع حقیقت آن پروفایل کشاورز است:
     // GET /api/farmers/me/summary (پیش‌پر کردن UI) و PUT /api/farmers/me/profile (ویرایش)
+    //
+    // تخصص موردنیاز: از GET /api/lookups?domain=expert_specialization خوانده می‌شود (چندانتخابی، حداکثر ۵)
+    // لوکیشن مزرعه: عرض/طول جغرافیایی اختیاری — برای فاکتور «فاصلهٔ کارشناس تا مزرعه» در مچ‌کردن
     public sealed record SaveSupplyRequestRequest(
         bool IsDraft,
         decimal? TotalAreaHectares,
@@ -168,5 +177,8 @@ namespace Fartak.API.Controllers
         long? WaterAccessLookupId,
         long? IrrigationTypeLookupId,
         List<long>? NeedLookupIds,
-        string? ExtraNote);
+        string? ExtraNote,
+        List<long>? SpecializationLookupIds,
+        decimal? Latitude,
+        decimal? Longitude);
 }
