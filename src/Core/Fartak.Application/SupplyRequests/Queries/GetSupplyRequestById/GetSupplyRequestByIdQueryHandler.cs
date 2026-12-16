@@ -35,7 +35,7 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
         public async Task<Result<SupplyRequestDetailDto>> Handle(
             GetSupplyRequestByIdQuery request, CancellationToken ct)
         {
-            // ۱. درخواست با ردیف‌های نیاز
+            // ۱. درخواست با ردیف‌های نیاز و تخصص‌ها
             var r = await _supplyRequestRepository.GetByIdAsync(
                 Fartak.Domain.SupplyRequest.SupplyRequestId.From(request.RequestId), ct);
             if (r is null)
@@ -47,7 +47,7 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 return Result.Failure<SupplyRequestDetailDto>(
                     Fartak.Domain.SupplyRequest.SupplyRequestErrors.NotOwner(request.FarmerId));
 
-            // ۳. عنوان‌های نمایشی از جدول lookups
+            // ۳. عنوان‌های نمایشی از جدول lookups (وضعیت‌ها + فرم + تخصص‌ها + منبع تخصیص)
             var domains = new[]
             {
                 SupplyRequestStatusLookup.Domain,
@@ -56,7 +56,9 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 SupplyRequestFormResolver.WaterSourceDomain,
                 SupplyRequestFormResolver.WaterAccessDomain,
                 SupplyRequestFormResolver.IrrigationTypeDomain,
-                SupplyRequestFormResolver.NeedTypeDomain
+                SupplyRequestFormResolver.NeedTypeDomain,
+                SupplyRequestFormResolver.ExpertSpecializationDomain,
+                SystemLookup.AssignmentSourceDomain
             };
 
             var lookupRows = await _context.Set<Fartak.Domain.Lookup.Lookup>().AsNoTracking()
@@ -91,7 +93,15 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 regionName = regionEntity?.Name;
             }
 
-            // ۶. ردیف‌های نیاز با کد و عنوان فارسی
+            // ۶. کارشناس تخصیص‌یافته (نام نمایشی)
+            string? assignedExpertFullName = null;
+            if (r.AssignedExpertId is not null)
+            {
+                var expertUser = await _userRepository.GetByIdAsync(r.AssignedExpertId, ct);
+                assignedExpertFullName = expertUser?.FullName;
+            }
+
+            // ۷. ردیف‌های نیاز با کد و عنوان فارسی
             var needs = r.Needs
                 .Where(n => lookupById.ContainsKey(n.NeedTypeId.Value))
                 .Select(n => new SupplyRequestNeedDto(
@@ -100,12 +110,22 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                     lookupById[n.NeedTypeId.Value].Title))
                 .ToList();
 
+            // ۸. تخصص‌های موردنیاز با کد و عنوان فارسی
+            var specializations = r.Specializations
+                .Where(s => lookupById.ContainsKey(s.Id.Value))
+                .Select(s => new SupplyRequestSpecializationDto(
+                    s.Id.Value,
+                    lookupById[s.Id.Value].Code,
+                    lookupById[s.Id.Value].Title))
+                .ToList();
+
             var status = TitleOf(r.StatusId.Value);
             var landOwnership = TitleOf(r.LandOwnershipId?.Value);
             var soilTestStatus = TitleOf(r.SoilTestStatusId?.Value);
             var waterSource = TitleOf(r.WaterSourceId?.Value);
             var waterAccess = TitleOf(r.WaterAccessId?.Value);
             var irrigationType = TitleOf(r.IrrigationTypeId?.Value);
+            var assignmentSource = TitleOf(r.AssignmentSourceId?.Value);
 
             return Result.Success(new SupplyRequestDetailDto(
                 r.Id.Value,
@@ -137,7 +157,17 @@ namespace Fartak.Application.SupplyRequests.Queries.GetSupplyRequestById
                 r.ExtraNote,
                 r.CreatedAt,
                 r.SubmittedAt,
-                r.CanceledAt));
+                r.CanceledAt,
+                specializations,
+                r.Latitude,
+                r.Longitude,
+                r.AssignedExpertId?.Value,
+                assignedExpertFullName,
+                r.AssignedAt,
+                r.AssignmentScore,
+                assignmentSource?.Code,
+                assignmentSource?.Title,
+                r.AssignmentNote));
         }
     }
 }

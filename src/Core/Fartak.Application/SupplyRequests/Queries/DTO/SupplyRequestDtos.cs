@@ -23,6 +23,8 @@ namespace Fartak.Application.SupplyRequests.Queries.DTO
 
     public sealed record SupplyRequestNeedDto(long LookupId, string Code, string Title);
 
+    public sealed record SupplyRequestSpecializationDto(long LookupId, string Code, string Title);
+
     public sealed record SupplyRequestDetailDto(
         long Id,
         string TrackingCode,
@@ -53,5 +55,85 @@ namespace Fartak.Application.SupplyRequests.Queries.DTO
         string? ExtraNote,
         DateTime CreatedAtUtc,
         DateTime? SubmittedAtUtc,
-        DateTime? CanceledAtUtc);
+        DateTime? CanceledAtUtc,
+        // ---------- تخصص‌های موردنیاز + لوکیشن مزرعه ----------
+        IReadOnlyList<SupplyRequestSpecializationDto> Specializations,
+        decimal? Latitude,
+        decimal? Longitude,
+        // ---------- تخصیص کارشناس ----------
+        long? AssignedExpertUserId,
+        string? AssignedExpertFullName,
+        DateTime? AssignedAtUtc,
+        decimal? AssignmentScore,
+        string? AssignmentSourceCode,
+        string? AssignmentSourceTitle,
+        string? AssignmentNote);
+
+    // ---------- فهرست ادمین (پنل مدیریت) ----------
+
+    public sealed record AdminSupplyRequestListResult(
+        int TotalCount,
+        int PageNumber,
+        int PageSize,
+        IReadOnlyList<AdminSupplyRequestListItemDto> Items);
+
+    public sealed record AdminSupplyRequestListItemDto(
+        long Id,
+        string TrackingCode,
+        long StatusLookupId,
+        string? StatusCode,
+        string? StatusTitle,
+        long FarmerId,
+        string? FarmerFullName,
+        decimal? TotalAreaHectares,
+        decimal? WheatAreaHectares,
+        long? AssignedExpertUserId,
+        string? AssignedExpertFullName,
+        DateTime? AssignedAtUtc,
+        decimal? AssignmentScore,
+        string? AssignmentSourceCode,
+        DateTime CreatedAtUtc,
+        DateTime? SubmittedAtUtc);
+
+    // ---------- کاندیدهای کارشناس برای تخصیص (پنل ادمین) ----------
+
+    public sealed record ExpertCandidatesResult(
+        long RequestId,
+        IReadOnlyList<ExpertCandidateDto> Candidates);
+
+    public sealed record ExpertCandidateDto(
+        long ExpertUserId,
+        string? ExpertFullName,
+        decimal TotalScore,
+        decimal SpecializationScore,
+        decimal PerformanceScore,
+        decimal DistanceScore,
+        double? DistanceKm,
+        int MatchedSpecializations,
+        int RequestedSpecializations,
+        int ActiveCases,
+        int MaxActiveCases);
+
+    // ---------- پرونده‌های کارشناس ----------
+
+    public sealed record ExpertSupplyRequestListResult(
+        int TotalCount,
+        int PageNumber,
+        int PageSize,
+        IReadOnlyList<ExpertSupplyRequestListItemDto> Items);
+
+    public sealed record ExpertSupplyRequestListItemDto(
+        long Id,
+        string TrackingCode,
+        long StatusLookupId,
+        string? StatusCode,
+        string? StatusTitle,
+        string? FarmerFullName,
+        string? FarmerMobile,
+        decimal? TotalAreaHectares,
+        decimal? WheatAreaHectares,
+        string? LandAddress,
+        IReadOnlyList<string> NeedTitles,
+        DateTime CreatedAtUtc,
+        DateTime? AssignedAtUtc);
 }
