@@ -2548,11 +2548,6 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("extra_note");
 
-                    b.Property<string>("FarmerFullName")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)")
-                        .HasColumnName("farmer_full_name");
-
                     b.Property<long>("FarmerId")
                         .HasColumnType("bigint")
                         .HasColumnName("farmer_id");
@@ -2569,20 +2564,6 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                     b.Property<long?>("LandOwnershipId")
                         .HasColumnType("bigint")
                         .HasColumnName("land_ownership_id");
-
-                    b.Property<string>("Mobile")
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)")
-                        .HasColumnName("mobile");
-
-                    b.Property<string>("NationalId")
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)")
-                        .HasColumnName("national_id");
-
-                    b.Property<long?>("RegionId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("region_id");
 
                     b.Property<long?>("SoilTestStatusId")
                         .HasColumnType("bigint")
@@ -2635,8 +2616,6 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                     b.HasIndex("IrrigationTypeId");
 
                     b.HasIndex("LandOwnershipId");
-
-                    b.HasIndex("RegionId");
 
                     b.HasIndex("SoilTestStatusId");
 
@@ -3653,11 +3632,6 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasForeignKey("LandOwnershipId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Fartak.Domain.Region.Region", null)
-                        .WithMany()
-                        .HasForeignKey("RegionId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Fartak.Domain.Lookup.Lookup", null)
                         .WithMany()
                         .HasForeignKey("SoilTestStatusId")
@@ -3702,7 +3676,7 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
             modelBuilder.Entity("Fartak.Domain.User.User", b =>
                 {
-                    b.OwnsOne("Fartak.Domain.User.User.OtpCode#Fartak.Domain.Common.OTP", "OtpCode", b1 =>
+                    b.OwnsOne("Fartak.Domain.Common.OTP", "OtpCode", b1 =>
                         {
                             b1.Property<long>("UserId")
                                 .HasColumnType("bigint");
@@ -3719,13 +3693,13 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
                             b1.HasKey("UserId");
 
-                            b1.ToTable("users", (string)null);
+                            b1.ToTable("users");
 
                             b1.WithOwner()
                                 .HasForeignKey("UserId");
                         });
 
-                    b.OwnsOne("Fartak.Domain.User.User.RefreshToken#Fartak.Domain.User.RefreshToken", "RefreshToken", b1 =>
+                    b.OwnsOne("Fartak.Domain.User.RefreshToken", "RefreshToken", b1 =>
                         {
                             b1.Property<long>("UserId")
                                 .HasColumnType("bigint");
@@ -3746,7 +3720,7 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
                             b1.HasKey("UserId");
 
-                            b1.ToTable("users", (string)null);
+                            b1.ToTable("users");
 
                             b1.WithOwner()
                                 .HasForeignKey("UserId");
