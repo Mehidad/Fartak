@@ -1,15 +1,17 @@
-﻿using Fartak.Application.Role.Commands;
+using Fartak.Application.Role.Commands;
 using Fartak.Application.Role.Queries.GetRoleById;
 using Fartak.Application.Role.Queries.GetRolesQuery;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Fartak.API.Controllers
 {
+    // مدیریت نقش‌ها — فقط ادمین (ایجاد نقش جدید عملیات حساس است و نباید بدون احراز هویت باز باشد)
     [Route("api/[controller]")]
     [ApiController]
-   
+    [Authorize(Roles = "Admin")]
     public class RolesController : ControllerBase
     {
         private readonly IMediator _mediator;
