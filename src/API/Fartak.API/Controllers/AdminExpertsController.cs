@@ -16,6 +16,7 @@ namespace Fartak.API.Controllers
     // تخصص‌ها از دامنهٔ expert_specialization جدول lookups خوانده می‌شوند (ادمین‌پذیر).
     [Route("api/admin/experts")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "admin")]
     [Authorize(Roles = "Admin")]
     public class AdminExpertsController : ControllerBase
     {

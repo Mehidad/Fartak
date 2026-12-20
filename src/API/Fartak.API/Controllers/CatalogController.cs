@@ -9,6 +9,7 @@ namespace Fartak.API.Controllers
     // کاتالوگ محصولات — کامبو «رقم گندم» فرم درخواست نهاده
     [Route("api/catalog")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "shared")]
     [Authorize] // همهٔ کاربران لاگین‌شده
     public class CatalogController : ControllerBase
     {

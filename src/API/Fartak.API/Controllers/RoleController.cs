@@ -11,6 +11,7 @@ namespace Fartak.API.Controllers
     // مدیریت نقش‌ها — فقط ادمین (ایجاد نقش جدید عملیات حساس است و نباید بدون احراز هویت باز باشد)
     [Route("api/[controller]")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "admin")]
     [Authorize(Roles = "Admin")]
     public class RolesController : ControllerBase
     {

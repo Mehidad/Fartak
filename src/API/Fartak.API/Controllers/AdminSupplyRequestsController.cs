@@ -14,6 +14,7 @@ namespace Fartak.API.Controllers
     //   ۳) تخصیص دستی / تغییر کارشناس — اگر مچ خودکار به هر دلیلی درست عمل نکرد
     [Route("api/admin/supply-requests")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "admin")]
     [Authorize(Roles = "Admin")]
     public class AdminSupplyRequestsController : ControllerBase
     {

@@ -9,6 +9,7 @@ namespace Fartak.API.Controllers
     // فهرست‌های پایهٔ سیستم — کامبوهای فرم درخواست نهاده و سایر فرم‌ها
     [Route("api/lookups")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "shared")]
     [Authorize] // همهٔ کاربران لاگین‌شده
     public class LookupsController : ControllerBase
     {
@@ -16,7 +17,7 @@ namespace Fartak.API.Controllers
 
         public LookupsController(IMediator mediator) => _mediator = mediator;
 
-        /// <summary>مقادیر فعال یک دامنهٔ فهرست — مثل land_ownership، soil_test_status، water_source، water_access، irrigation_type، supply_need_type</summary>
+        /// <summary>مقادیر فعال یک دامنهٔ فهرست — مثل land_ownership، soil_test_status، water_source، water_access، irrigation_type، supply_need_type، expert_specialization</summary>
         [HttpGet]
         public async Task<IActionResult> GetByDomain([FromQuery] string domain, CancellationToken ct)
         {

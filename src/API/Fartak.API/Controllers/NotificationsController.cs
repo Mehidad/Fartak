@@ -11,6 +11,7 @@ namespace Fartak.API.Controllers
     // (مثلاً برای ادمین: «درخواست نهاده SR-… تخصیص یافت» یا «نیازمند تخصیص دستی»)
     [Route("api/notifications")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "shared")]
     [Authorize]
     public class NotificationsController : ControllerBase
     {

@@ -14,6 +14,7 @@ namespace Fartak.API.Controllers
     //      (تخصص‌ها، مکان مبنای کار، امتیاز، ظرفیت و اجازهٔ فعالیت/isActive)
     [Route("api/admin/users")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "admin")]
     [Authorize(Roles = "Admin")]
     public class AdminUsersController : ControllerBase
     {

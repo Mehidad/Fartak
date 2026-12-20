@@ -11,6 +11,7 @@ namespace Fartak.API.Controllers
     // (گام بعدی: پذیرش پرونده، ثبت بازدید مزرعه و تکمیل چک‌لیست‌ها روی همین پرونده‌ها ساخته می‌شود)
     [Route("api/experts")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "expert")]
     public class ExpertsController : ControllerBase
     {
         private readonly IMediator _mediator;
