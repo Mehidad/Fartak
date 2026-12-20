@@ -1,4 +1,5 @@
 using Fartak.Application.Experts.Commands.UpdateExpertProfile;
+using Fartak.Application.Experts.Queries.GetExpertById;
 using Fartak.Application.Experts.Queries.GetExperts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -8,9 +9,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace Fartak.API.Controllers
 {
     // مدیریت کارشناس‌ها توسط ادمین — «ثبت کارشناس و تعیین تخصص» از همین مسیر انجام می‌شود:
-    //   ۱) کارشناس با OTP ثبت‌نام می‌کند (مثل بقیه کاربران)
-    //   ۲) ادمین نقش Expert را به او تخصیص می‌دهد (PUT /api/users/assign-role موجود)
+    //   ۱) کارشناس با OTP ثبت‌نام می‌کند (مثل بقیه کاربران) — جستجوی کاربر: GET /api/admin/users?search=
+    //   ۲) ادمین نقش Expert را به او تخصیص می‌دهد (PUT /api/users/{id}/role با roleId=2)
     //   ۳) ادمین با PUT /api/admin/experts/{userId} تخصص‌ها، مکان، امتیاز و ظرفیت او را ثبت/ویرایش می‌کند
+    //   ۴) فرم ویرایش با GET /api/admin/experts/{userId} پیش‌پر می‌شود
     // تخصص‌ها از دامنهٔ expert_specialization جدول lookups خوانده می‌شوند (ادمین‌پذیر).
     [Route("api/admin/experts")]
     [ApiController]
@@ -26,6 +28,17 @@ namespace Fartak.API.Controllers
         public async Task<IActionResult> List(CancellationToken ct)
         {
             var result = await _mediator.Send(new GetExpertsQuery(), ct);
+
+            return result.IsSuccess
+                ? Ok(result.Value)
+                : BadRequest(result.Error);
+        }
+
+        /// <summary>جزئیات یک کارشناس برای پیش‌پر کردن فرم ویرایش — خطا اگر کاربر نباشد یا نقش Expert نداشته باشد</summary>
+        [HttpGet("{userId:long}")]
+        public async Task<IActionResult> GetOne(long userId, CancellationToken ct)
+        {
+            var result = await _mediator.Send(new GetExpertByIdQuery(userId), ct);
 
             return result.IsSuccess
                 ? Ok(result.Value)
