@@ -1,4 +1,4 @@
-﻿using Fartak.Domain.Common;
+using Fartak.Domain.Common;
 using Fartak.Domain.Framework;
 using Fartak.Domain.Lookup.Events;
 using System;
@@ -179,6 +179,11 @@ namespace Fartak.Domain.Lookup
             public const string ReminderStatus = "reminder_status";
             public const string Decision = "decision";
             public const string GrowthStage = "growth_stage";
+
+            // دامنه‌های مورد استفادهٔ فرم درخواست نهاده و مچ‌کردن کارشناس
+            public const string SupplyRequestStatus = "supply_request_status";
+            public const string SupplyNeedType = "supply_need_type";
+            public const string ExpertSpecialization = "expert_specialization";
         }
 
         private static Result ValidateDomain(string? domain)

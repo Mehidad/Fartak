@@ -49,7 +49,10 @@ namespace Fartak.Application.Auth.Commands.SendOtp
                     return Result.Failure(createResult.Error);
 
                 user = createResult.Value;
-                await _userRepository.AddAsync(user, ct);
+                    var roleResult = user.AssignRole((long)UserRole.Farmer);
+                    if (roleResult.IsFailure)
+                        return Result.Failure(roleResult.Error);
+                    await _userRepository.AddAsync(user, ct);
             }
 
             // ۳. کد ۶ رقمی با انقضای ۲ دقیقه — منطقش داخل خود OTP.Generate است
