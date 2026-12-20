@@ -99,7 +99,12 @@ dotnet ef database update \
   → کاندیدهای رتبه‌بندی‌شده با تفکیک فاکتورها (specializationScore/performanceScore/distanceScore/distanceKm/activeCases)
 - `POST /api/admin/supply-requests/{id}/assign-expert` بدنه `{ "expertUserId": 123, "note": "..." }`
   → تخصیص دستی یا تغییر کارشناس فعلی (چک فعال‌بودن و ظرفیت انجام می‌شود؛ اعلان + پیامک ارسال می‌شود)
+- `GET /api/admin/users?search=ریاضی&roleId=` → جستجوی کاربران بر اساس بخشی از نام یا موبایل + فیلتر اختیاری نقش
+  → خروجی: `{ totalCount, pageNumber, pageSize, items: [{ userId, fullName, mobile, roleId, roleName, hasExpertProfile, createdAtUtc }] }`
+  (گام اول «تعریف کارشناس»: یافتن کاربرِ ثبت‌نام‌شده پیش از تخصیص نقش)
 - `GET /api/admin/experts` → فهرست کارشناس‌ها با تخصص‌ها/امتیاز/ظرفیت/پرونده‌های فعال
+- `GET /api/admin/experts/{userId}` → جزئیات یک کارشناس برای پیش‌پر کردن فرم ویرایش
+  (خطا اگر کاربر نباشد یا نقش `Expert` نداشته باشد)
 - `PUT /api/admin/experts/{userId}` → ثبت/ویرایش کارشناس (upsert) — بدنه:
   ```json
   {
@@ -110,7 +115,15 @@ dotnet ef database update \
   }
   ```
   هر فیلد تهی یعنی «بدون تغییر»؛ `specializationLookupIds: []` یعنی پاک‌کردن همهٔ تخصص‌ها.
-  کاربر باید از قبل نقش `Expert` داشته باشد (`PUT /api/users/assign-role`)، سپس این endpoint پروفایل را می‌سازد.
+  کاربر باید از قبل نقش `Expert` داشته باشد — `PUT /api/users/{id}/role` با بدنه `{ "roleId": 2 }`
+  (شناسهٔ نقش‌ها: Farmer=1، Expert=2، Mentor=3، Admin=4) — سپس این endpoint پروفایل را می‌سازد (upsert).
+
+**جریان کامل «تعریف کارشناس» در پنل ادمین:**
+1. کارشناس با OTP ثبت‌نام می‌کند (مثل کشاورز)
+2. `GET /api/admin/users?search=موبایل‌یا‌نام` → یافتن کاربر
+3. `PUT /api/users/{id}/role` با `{ "roleId": 2 }` → دادن نقش Expert (اجازهٔ فعالیت در سیستم)
+4. `PUT /api/admin/experts/{userId}` با تخصص‌ها/مکان/ظرفیت و `isActive: true` → پروفایل کارشناس
+5. از این پس هر Submit کشاورز با تخصص مشترک می‌تواند به او مچ شود؛ او پرونده را در `GET /api/experts/me/requests` و اعلانش در `GET /api/notifications/my` می‌بیند
 
 ### اعلان‌ها
 
