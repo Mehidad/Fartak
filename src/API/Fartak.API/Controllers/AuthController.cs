@@ -1,4 +1,4 @@
-﻿using Fartak.Application.Auth.Commands.Login;
+using Fartak.Application.Auth.Commands.Login;
 using Fartak.Application.Auth.Commands.RefreshToken;
 using Fartak.Application.Auth.Commands.SendOtp;
 using MediatR;
@@ -10,6 +10,7 @@ namespace Fartak.API.Controllers
 {
     [Route("api/auth")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "shared")]
     [AllowAnonymous]   // کل این کنترلر بدون توکن در دسترس است
     public class AuthController : ControllerBase
     {

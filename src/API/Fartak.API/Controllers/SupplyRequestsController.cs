@@ -17,6 +17,7 @@ namespace Fartak.API.Controllers
     // فرم درخواست نهاده — فقط کشاورز
     [Route("api/supply-requests")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "farmer")]
     [Authorize(Roles = "Farmer")]
     public class SupplyRequestsController : ControllerBase
     {

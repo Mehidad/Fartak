@@ -12,6 +12,7 @@ namespace Fartak.API.Controllers
     // بخش ۱ فرم درخواست نهاده — اطلاعات از پیش پرشدهٔ کشاورز (فقط‌خواندنی در UI)
     [Route("api/farmers")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "farmer")]
     [Authorize(Roles = "Farmer")]
     public class FarmersController : ControllerBase
     {
