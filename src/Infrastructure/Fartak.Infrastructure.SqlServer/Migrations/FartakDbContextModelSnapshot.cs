@@ -1093,6 +1093,16 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
+                    b.Property<decimal?>("BaseLatitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("base_latitude");
+
+                    b.Property<decimal?>("BaseLongitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("base_longitude");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
@@ -1108,6 +1118,13 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                     b.Property<string>("Meta")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("meta");
+
+                    b.Property<decimal>("Score")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(50m)
+                        .HasColumnName("score");
 
                     b.Property<string>("Specialty")
                         .HasMaxLength(120)
@@ -1134,6 +1151,23 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                     b.HasIndex("Id");
 
                     b.ToTable("expert_regions", (string)null);
+                });
+
+            modelBuilder.Entity("Fartak.Domain.ExpertProfile.ExpertSpecialization", b =>
+                {
+                    b.Property<long>("ExpertProfileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("expert_user_id");
+
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lookup_id");
+
+                    b.HasKey("ExpertProfileId", "Id");
+
+                    b.HasIndex("Id");
+
+                    b.ToTable("expert_specializations", (string)null);
                 });
 
             modelBuilder.Entity("Fartak.Domain.FarmerProfile.FarmerProfile", b =>
@@ -2535,6 +2569,28 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("id");
 
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<long?>("AssignedExpertId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("assigned_expert_id");
+
+                    b.Property<string>("AssignmentNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("assignment_note");
+
+                    b.Property<decimal?>("AssignmentScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("assignment_score");
+
+                    b.Property<long?>("AssignmentSourceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("assignment_source_id");
+
                     b.Property<DateTime?>("CanceledAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("canceled_at");
@@ -2564,6 +2620,16 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                     b.Property<long?>("LandOwnershipId")
                         .HasColumnType("bigint")
                         .HasColumnName("land_ownership_id");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("latitude");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("longitude");
 
                     b.Property<long?>("SoilTestStatusId")
                         .HasColumnType("bigint")
@@ -2610,6 +2676,10 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .HasColumnName("wheat_area_ha");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedExpertId");
+
+                    b.HasIndex("AssignmentSourceId");
 
                     b.HasIndex("FarmerId");
 
@@ -2658,6 +2728,26 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("supply_request_needs", (string)null);
+                });
+
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequestSpecialization", b =>
+                {
+                    b.Property<long>("SupplyRequestId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supply_request_id");
+
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lookup_id");
+
+                    b.HasKey("SupplyRequestId", "Id");
+
+                    b.HasIndex("Id");
+
+                    b.HasIndex("SupplyRequestId", "Id")
+                        .IsUnique();
+
+                    b.ToTable("supply_request_specializations", (string)null);
                 });
 
             modelBuilder.Entity("Fartak.Domain.TrackingSequence.TrackingSequence", b =>
@@ -3190,6 +3280,21 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Fartak.Domain.ExpertProfile.ExpertSpecialization", b =>
+                {
+                    b.HasOne("Fartak.Domain.ExpertProfile.ExpertProfile", null)
+                        .WithMany("Specializations")
+                        .HasForeignKey("ExpertProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Fartak.Domain.FarmerProfile.FarmerProfile", b =>
                 {
                     b.HasOne("Fartak.Domain.User.User", null)
@@ -3618,6 +3723,16 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
                 {
                     b.HasOne("Fartak.Domain.User.User", null)
                         .WithMany()
+                        .HasForeignKey("AssignedExpertId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentSourceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fartak.Domain.User.User", null)
+                        .WithMany()
                         .HasForeignKey("FarmerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -3669,6 +3784,21 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
 
                     b.HasOne("Fartak.Domain.SupplyRequest.SupplyRequest", null)
                         .WithMany("Needs")
+                        .HasForeignKey("SupplyRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequestSpecialization", b =>
+                {
+                    b.HasOne("Fartak.Domain.Lookup.Lookup", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Fartak.Domain.SupplyRequest.SupplyRequest", null)
+                        .WithMany("Specializations")
                         .HasForeignKey("SupplyRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -3794,6 +3924,8 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
             modelBuilder.Entity("Fartak.Domain.ExpertProfile.ExpertProfile", b =>
                 {
                     b.Navigation("CoveredRegions");
+
+                    b.Navigation("Specializations");
                 });
 
             modelBuilder.Entity("Fartak.Domain.FieldVisit.FieldVisit", b =>
@@ -3830,6 +3962,8 @@ namespace Fartak.Infrastructure.SqlServer.Migrations
             modelBuilder.Entity("Fartak.Domain.SupplyRequest.SupplyRequest", b =>
                 {
                     b.Navigation("Needs");
+
+                    b.Navigation("Specializations");
                 });
 #pragma warning restore 612, 618
         }
