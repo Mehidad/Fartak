@@ -75,7 +75,8 @@ namespace Fartak.Application.SupplyRequests.Queries.GetExpertSupplyRequests
                     r.LandAddress,
                     needTitles,
                     r.CreatedAt,
-                    r.AssignedAt);
+                    r.AssignedAt,
+                    r.NextVisitAtUtc);
             }).ToList();
 
             return Result.Success(new ExpertSupplyRequestListResult(
