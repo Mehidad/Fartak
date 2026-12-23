@@ -94,7 +94,9 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
      needs,
      request.Latitude,
      request.Longitude,
-     form.Value.Specializations);
+     form.Value.Specializations,
+     request.FarmTitle,
+     request.PlantedAtUtc);
             if (createResult.IsFailure)
                 return Result.Failure<CreateSupplyRequestResult>(createResult.Error);
 

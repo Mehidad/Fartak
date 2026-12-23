@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fartak.Application.Framework.Commands;
 using Fartak.Domain.Framework;
@@ -22,5 +23,7 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
     string? ExtraNote,
     IReadOnlyList<long>? SpecializationLookupIds = null,
     decimal? Latitude = null,
-    decimal? Longitude = null) : ICommand;
+    decimal? Longitude = null,
+    string? FarmTitle = null,
+    DateTime? PlantedAtUtc = null) : ICommand;
 }
