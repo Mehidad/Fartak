@@ -26,6 +26,9 @@ namespace Fartak.Domain.Attachment
         public const int MaxOriginalNameLength = 200;   // varchar(200)
         public const int MaxMimeTypeLength = 100;       // varchar(100)
 
+        // کد نوع پیوستِ «بارگذاری‌شده ولی هنوز به موجودیتی پیوند نخورده» — با LinkToEntity پیوند می‌خورد
+        public const string UnlinkedEntityType = "upload";
+
         public string EntityType { get; private set; }            // field_visit / visit_answer / soil_test / case / settlement ...
         public long EntityId { get; private set; }                // شناسهٔ موجودیت مرجع
         public string FilePath { get; private set; }              // مسیر فایل (مسیر ذخیره‌سازی)
@@ -132,5 +135,30 @@ namespace Fartak.Domain.Attachment
 
         private static string? NormalizeGps(string? value)
             => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        // پیوند پیوستِ بارگذاری‌شده (entity_type=upload — هنوز به موجودیتی وصل نیست) به موجودیت نهایی
+        // (مثلاً عکس آپلودشده با POST /api/uploads/photos که هنگام ثبت گزارش بازدید به آن پرونده وصل می‌شود).
+        // خودِ فایل تغییرناپذیر می‌ماند — فقط ارجاع (EntityType + EntityId) یک‌بار و برای همیشه ست می‌شود.
+        public Result LinkToEntity(string entityType, long entityId)
+        {
+            if (EntityType != UnlinkedEntityType)
+                return Result.Failure(AttachmentErrors.AlreadyLinked(EntityType, EntityId));
+
+            if (string.IsNullOrWhiteSpace(entityType))
+                return Result.Failure(AttachmentErrors.EntityTypeNotSpecified);
+
+            var trimmedEntityType = entityType.Trim();
+            if (trimmedEntityType.Length > MaxEntityTypeLength)
+                return Result.Failure(AttachmentErrors.EntityTypeTooLong(trimmedEntityType.Length));
+
+            if (entityId <= 0)
+                return Result.Failure(AttachmentErrors.InvalidEntityId);
+
+            EntityType = trimmedEntityType;
+            EntityId = entityId;
+
+            AddDomainEvent(new AttachmentLinkedEvent(Id.Value, EntityType, EntityId));
+            return Result.Success();
+        }
     }
 }

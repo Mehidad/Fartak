@@ -18,6 +18,12 @@ namespace Fartak.Application.SupplyRequests
         public const string Assigned = "assigned"; // پس از تخصیص کارشناس (خودکار یا دستی)
         public const string Canceled = "canceled";
 
+        // گام‌های پنل کارشناس (سند BACKEND_API پنل کارشناس):
+        //   assigned (نیازمند بررسی) → visit_scheduled (بازدید پیش رو) → in_visit (در حال بازدید) → reporting (تکمیل گزارش)
+        public const string VisitScheduled = "visit_scheduled";
+        public const string InVisit = "in_visit";
+        public const string Reporting = "reporting";
+
         public static async Task<Result<LookupId>> GetByCodeAsync(
             IApplicationDbContext context, string code, CancellationToken ct)
         {

@@ -26,6 +26,9 @@ namespace Fartak.Infrastructure.SqlServer.SupplyRequest
             return await _context.Set<Fartak.Domain.SupplyRequest.SupplyRequest>()
                 .Include(x => x.Needs)
                 .Include(x => x.Specializations)
+                // گزارش‌های بازدید + چک‌لیست‌ها — برای ثبت گزارش تازه و نمایش جزئیات پروندهٔ کارشناس
+                .Include(x => x.Visits)
+                    .ThenInclude(v => v.ChecklistItems)
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         }
 

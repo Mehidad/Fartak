@@ -73,5 +73,10 @@ namespace Fartak.Domain.Attachment
         public static readonly Error TakenAtInFuture = Error.Create(
             "Attachment.TakenAtInFuture",
             "زمان ثبت‌شدن فایل نمی‌تواند در آینده باشد.");
+
+        public static Error AlreadyLinked(string entityType, long entityId) => Error.Create(
+            code: "Attachment.AlreadyLinked",
+            message: "این پیوست قبلاً به یک موجودیت دیگر پیوند خورده و قابل جابه‌جایی نیست.",
+            details: new Dictionary<string, object> { ["EntityType"] = entityType, ["EntityId"] = entityId });
     }
 }

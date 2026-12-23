@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fartak.Application.Framework.Commands;
 using Fartak.Domain.Framework;
@@ -24,7 +25,9 @@ namespace Fartak.Application.SupplyRequests.Commands.CreateSupplyRequest
      string? ExtraNote,
      IReadOnlyList<long>? SpecializationLookupIds = null,
      decimal? Latitude = null,
-     decimal? Longitude = null) : ICommand<CreateSupplyRequestResult>;
+     decimal? Longitude = null,
+     string? FarmTitle = null,
+     DateTime? PlantedAtUtc = null) : ICommand<CreateSupplyRequestResult>;
 
     public sealed record CreateSupplyRequestResult(long Id, string TrackingCode, bool IsDraft, long? AssignedExpertUserId = null);
 }

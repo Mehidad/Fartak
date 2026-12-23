@@ -22,11 +22,11 @@ namespace Fartak.API.Extensions
         {
             services.AddControllers().AddJsonOptions(o =>
     o.JsonSerializerOptions.Converters.Add(new LongToStringJsonConverter()));
-            // CORS — فرانت کشاورز روی پورت 5174 (بدون اسلش انتهایی!)
+            // CORS — فرانت کشاورز روی پورت 5174، پنل کارشناس روی 5173 (بدون اسلش انتهایی!)
             services.AddCors(options =>
             {
                 options.AddPolicy("Frontend", policy => policy
-                    .WithOrigins("http://localhost:5174", "http://localhost:3000")
+                    .WithOrigins("http://localhost:5174", "http://localhost:5173", "http://localhost:3000")
                     .AllowAnyHeader()   // لازم برای هدر Authorization و Content-Type
                     .AllowAnyMethod());
             });
