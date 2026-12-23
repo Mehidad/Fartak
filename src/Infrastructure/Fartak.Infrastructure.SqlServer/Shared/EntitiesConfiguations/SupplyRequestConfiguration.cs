@@ -101,6 +101,18 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .HasMaxLength(1000)
                 .HasColumnName("extra_note");
 
+            // نام/مستعار مزرعه + تاریخ کاشت — پنل کارشناس در جزئیات پرونده نشان می‌دهد
+            builder.Property(x => x.FarmTitle)
+                .HasMaxLength(120)
+                .HasColumnName("farm_title");
+
+            builder.Property(x => x.PlantedAt)
+                .HasColumnName("planted_at");
+
+            // زمان بازدید برنامه‌ریزی‌شدهٔ فعلی — جریان بازدید کارشناس (سند BACKEND_API پنل کارشناس)
+            builder.Property(x => x.NextVisitAtUtc)
+                .HasColumnName("next_visit_at_utc");
+
             // تخصیص کارشناس
             builder.Property(x => x.AssignedExpertId)
                 .HasConversion(v => v.Value, v => Fartak.Domain.User.UserId.From(v))
@@ -135,9 +147,10 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
                 .IsRequired()
                 .HasColumnName("updated_at");
 
-            // ردیف‌های نیاز و تخصص‌های موردنیاز — فرزندِ ریشه با حذف آبشاری
+            // ردیف‌های نیاز، تخصص‌های موردنیاز و گزارش‌های بازدید — فرزندِ ریشه با حذف آبشاری
             builder.HasMany(x => x.Needs).WithOne().HasForeignKey("SupplyRequestId").OnDelete(DeleteBehavior.Cascade);
             builder.HasMany(x => x.Specializations).WithOne().HasForeignKey("SupplyRequestId").OnDelete(DeleteBehavior.Cascade);
+            builder.HasMany(x => x.Visits).WithOne().HasForeignKey("SupplyRequestId").OnDelete(DeleteBehavior.Cascade);
 
             builder.HasOne<Fartak.Domain.User.User>().WithMany().HasForeignKey(x => x.FarmerId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<Fartak.Domain.Lookup.Lookup>().WithMany().HasForeignKey(x => x.StatusId).OnDelete(DeleteBehavior.Restrict);
@@ -154,6 +167,7 @@ namespace Fartak.Infrastructure.SqlServer.Shared.EntitiesConfiguations
             builder.HasIndex(x => x.FarmerId);
             builder.HasIndex(x => x.StatusId);
             builder.HasIndex(x => x.AssignedExpertId);
+            builder.HasIndex(x => x.NextVisitAtUtc);
         }
     }
 }
