@@ -32,9 +32,11 @@ namespace Fartak.Domain.SupplyRequest
         public const int MaxNeeds = 8;
         public const int MaxSpecializations = 5;
         public const int MaxAssignmentNoteLength = 500;
+        public const int MaxFarmTitleLength = 120;
 
         private readonly List<SupplyRequestNeed> _needs = new();
         private readonly List<SupplyRequestSpecialization> _specializations = new();
+        private readonly List<SupplyRequestVisit> _visits = new();
 
         public UserId FarmerId { get; private set; }               // کشاورز درخواست‌کننده
         public string TrackingCode { get; private set; }           // کد رهگیری نمایشی (یکتا)
@@ -50,6 +52,10 @@ namespace Fartak.Domain.SupplyRequest
         public LookupId? WaterAccessId { get; private set; }       // کیفیت دسترسی به آب
         public LookupId? IrrigationTypeId { get; private set; }    // روش آبیاری
         public string? ExtraNote { get; private set; }             // توضیحات تکمیلی
+
+        // نام/مستعار مزرعه و تاریخ کاشت — اختیاری؛ پنل کارشناس در جزئیات پرونده نشان می‌دهد
+        public string? FarmTitle { get; private set; }
+        public DateTime? PlantedAt { get; private set; }
 
         // لوکیشن مزرعه (بخش ۲ فرم — اختیاری) — مبنای محاسبهٔ فاصلهٔ کارشناس تا مزرعه
         public decimal? Latitude { get; private set; }
@@ -67,8 +73,13 @@ namespace Fartak.Domain.SupplyRequest
         public DateTime? CanceledAt { get; private set; }          // زمان لغو
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }
+
+        // زمان بازدید برنامه‌ریزی‌شدهٔ فعلی — با ثبت گزارش بازدید یا تغییر زمان (PATCH) ست می‌شود
+        public DateTime? NextVisitAtUtc { get; private set; }
+
         public IReadOnlyCollection<SupplyRequestNeed> Needs => _needs.AsReadOnly();
         public IReadOnlyCollection<SupplyRequestSpecialization> Specializations => _specializations.AsReadOnly();
+        public IReadOnlyCollection<SupplyRequestVisit> Visits => _visits.AsReadOnly();
 
         private SupplyRequest() { } // برای EF Core
 
@@ -102,7 +113,9 @@ namespace Fartak.Domain.SupplyRequest
             IEnumerable<(SupplyRequestNeedId Id, LookupId NeedTypeId)>? needs,
             decimal? latitude = null,
             decimal? longitude = null,
-            IEnumerable<LookupId>? specializations = null)
+            IEnumerable<LookupId>? specializations = null,
+            string? farmTitle = null,
+            DateTime? plantedAtUtc = null)
         {
             if (id is null || id.Value <= 0 || farmerId is null || farmerId.Value <= 0)
                 return Result.Failure<SupplyRequest>(Error.NullValue);
@@ -118,7 +131,7 @@ namespace Fartak.Domain.SupplyRequest
             var applyResult = request.ApplyForm(
                 totalAreaHectares, wheatAreaHectares, landOwnershipId, varietyId, landAddress,
                 soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote,
-                latitude, longitude);
+                latitude, longitude, farmTitle, plantedAtUtc);
             if (applyResult.IsFailure)
                 return Result.Failure<SupplyRequest>(applyResult.Error);
 
@@ -148,7 +161,9 @@ namespace Fartak.Domain.SupplyRequest
             IReadOnlyList<(SupplyRequestNeedId Id, LookupId NeedTypeId)>? needs,
             decimal? latitude = null,
             decimal? longitude = null,
-            IReadOnlyList<LookupId>? specializations = null)
+            IReadOnlyList<LookupId>? specializations = null,
+            string? farmTitle = null,
+            DateTime? plantedAtUtc = null)
         {
             if (SubmittedAt is not null)
                 return Result.Failure(SupplyRequestErrors.AlreadySubmitted(Id.Value));
@@ -156,7 +171,7 @@ namespace Fartak.Domain.SupplyRequest
             var applyResult = ApplyForm(
                 totalAreaHectares, wheatAreaHectares, landOwnershipId, varietyId, landAddress,
                 soilTestStatusId, waterSourceId, waterAccessId, irrigationTypeId, extraNote,
-                latitude, longitude);
+                latitude, longitude, farmTitle, plantedAtUtc);
             if (applyResult.IsFailure)
                 return Result.Failure(applyResult.Error);
 
@@ -264,6 +279,96 @@ namespace Fartak.Domain.SupplyRequest
             return Result.Success();
         }
 
+        // ثبت گزارش بازدید مزرعه توسط کارشناس — گزارش + «زمان بازدید بعدی» را یک‌جا ثبت می‌کند:
+        //   ۱) ردیف بازدید تازه با چک‌لیست‌ها به تجمع اضافه می‌شود
+        //   ۲) NextVisitAtUtc پرونده = زمان بازدید انتخابی
+        //   ۳) وضعیت پرونده به کد «reporting» (تکمیل گزارش) می‌رود
+        // گذار وضعیت در Application حل می‌شود (LookupId reportingStatusId اینجا فقط ست می‌شود).
+        public Result<SupplyRequestVisit> RecordVisitReport(
+            SupplyRequestVisitId visitId,
+            LookupId reportingStatusId,
+            DateTime scheduledAtUtc,
+            string visitKind,
+            string? growthStageCode,
+            string? growthStageTitle,
+            string? statusNotes,
+            string? visitNeedKeysJson,
+            string? reviewNotes,
+            string? checklistNotes,
+            IReadOnlyList<(SupplyRequestVisitChecklistItemId Id, string Key, bool Checked, string? ConditionCode)>? checklistItems)
+        {
+            if (reportingStatusId is null || reportingStatusId.Value <= 0)
+                return Result.Failure<SupplyRequestVisit>(SupplyRequestErrors.NullStatus());
+
+            if (CanceledAt is not null)
+                return Result.Failure<SupplyRequestVisit>(SupplyRequestErrors.AlreadyCanceled(Id.Value));
+
+            if (SubmittedAt is null)
+                return Result.Failure<SupplyRequestVisit>(SupplyRequestErrors.NotSubmittedYet(Id.Value));
+
+            if (AssignedExpertId is null)
+                return Result.Failure<SupplyRequestVisit>(SupplyRequestErrors.InvalidExpert());
+
+            if (_visits.Any(v => v.Id.Value == visitId.Value))
+                return Result.Failure<SupplyRequestVisit>(SupplyRequestErrors.VisitAlreadyExists(visitId.Value));
+
+            var visitResult = SupplyRequestVisit.Create(
+                visitId,
+                AssignedExpertId,
+                scheduledAtUtc,
+                visitKind,
+                growthStageCode,
+                growthStageTitle,
+                statusNotes,
+                visitNeedKeysJson,
+                reviewNotes,
+                checklistNotes,
+                checklistItems);
+            if (visitResult.IsFailure)
+                return Result.Failure<SupplyRequestVisit>(visitResult.Error);
+
+            var visit = visitResult.Value;
+            _visits.Add(visit);
+
+            NextVisitAtUtc = visit.ScheduledAtUtc;
+            StatusId = reportingStatusId;
+            UpdatedAt = DateTime.UtcNow;
+
+            return Result.Success(visit);
+        }
+
+        // تغییر/ثبت زمان بازدید پیش‌رو (PATCH visit-schedule یا انتخاب زمان در پنل کارشناس):
+        // فقط زمان جابه‌جا می‌شود؛ اگر وضعیت فعلی «assigned» باشد، Application وضعیت تازهٔ
+        // «visit_scheduled» را می‌فرستد تا گام‌های پنل درست نمایش داده شود.
+        public Result RescheduleVisit(DateTime newScheduledAtUtc, LookupId? newStatusId)
+        {
+            if (CanceledAt is not null)
+                return Result.Failure(SupplyRequestErrors.AlreadyCanceled(Id.Value));
+
+            if (SubmittedAt is null)
+                return Result.Failure(SupplyRequestErrors.NotSubmittedYet(Id.Value));
+
+            var now = DateTime.UtcNow;
+            if (newScheduledAtUtc < now.AddMinutes(-SupplyRequestVisit.PastToleranceMinutes))
+                return Result.Failure(SupplyRequestErrors.VisitScheduledInPast(newScheduledAtUtc));
+
+            // آخرین گزارش ثبت‌شده اگر وجود داشته باشد، زمان آن هم هم‌گام می‌شود
+            var latestVisit = _visits.OrderByDescending(v => v.CreatedAt).FirstOrDefault();
+            if (latestVisit is not null)
+            {
+                var visitReschedule = latestVisit.Reschedule(newScheduledAtUtc);
+                if (visitReschedule.IsFailure)
+                    return visitReschedule;
+            }
+
+            NextVisitAtUtc = newScheduledAtUtc;
+            if (newStatusId is not null && newStatusId.Value > 0)
+                StatusId = newStatusId;
+
+            UpdatedAt = now;
+            return Result.Success();
+        }
+
         // اعمال فیلدهای فرم — بین Create و UpdateDraft مشترک است
         private Result ApplyForm(
             decimal? totalAreaHectares,
@@ -277,7 +382,9 @@ namespace Fartak.Domain.SupplyRequest
             LookupId? irrigationTypeId,
             string? extraNote,
             decimal? latitude = null,
-            decimal? longitude = null)
+            decimal? longitude = null,
+            string? farmTitle = null,
+            DateTime? plantedAtUtc = null)
         {
             if ((totalAreaHectares.HasValue && totalAreaHectares.Value < 0) ||
                 (wheatAreaHectares.HasValue && wheatAreaHectares.Value < 0))
@@ -297,6 +404,10 @@ namespace Fartak.Domain.SupplyRequest
             if (longitude.HasValue && (longitude.Value < -180m || longitude.Value > 180m))
                 return Result.Failure(SupplyRequestErrors.InvalidLongitude(longitude.Value));
 
+            var normalizedFarmTitle = Normalize(farmTitle);
+            if (normalizedFarmTitle is not null && normalizedFarmTitle.Length > MaxFarmTitleLength)
+                return Result.Failure(SupplyRequestErrors.FarmTitleTooLong(normalizedFarmTitle.Length));
+
             TotalAreaHectares = totalAreaHectares;
             WheatAreaHectares = wheatAreaHectares;
             LandOwnershipId = landOwnershipId;
@@ -309,6 +420,8 @@ namespace Fartak.Domain.SupplyRequest
             ExtraNote = Normalize(extraNote);
             Latitude = latitude;
             Longitude = longitude;
+            FarmTitle = normalizedFarmTitle;
+            PlantedAt = plantedAtUtc;
             UpdatedAt = DateTime.UtcNow;
 
             return Result.Success();

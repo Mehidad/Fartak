@@ -73,7 +73,9 @@ namespace Fartak.Application.SupplyRequests.Commands.UpdateSupplyRequestDraft
      needs,
      request.Latitude,
      request.Longitude,
-     form.Value.Specializations);
+     form.Value.Specializations,
+     request.FarmTitle,
+     request.PlantedAtUtc);
             if (updateResult.IsFailure)
                 return Result.Failure(updateResult.Error);
 

@@ -38,6 +38,11 @@ namespace Fartak.Infrastructure.SqlServer
             services.AddScoped<Fartak.Application.Contract.ITokenService, Auth.JwtTokenGenerator>();
             services.AddScoped<Fartak.Application.Contract.ISmsOtpSender, Auth.SmsOtpSender>();
             services.AddScoped<Fartak.Application.Contract.ISmsSender, Auth.SmsSender>();
+
+            // ذخیرهٔ فایل (عکس بازدید و پیوست‌ها) — ریشه از appsettings: FileStorage:Root
+            services.AddSingleton<Fartak.Application.Contract.IFileStorage>(
+                sp => new Storage.LocalFileStorage(configuration["FileStorage:Root"]));
+
             services.AddTransient<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<FartakDbContext>());
             return services;

@@ -20,6 +20,10 @@ namespace Fartak.Application.SupplyRequests
         public const string NotificationSupplyRequestAssigned = "supply_request_assigned";
         public const string NotificationSupplyRequestManualReview = "supply_request_manual_review";
 
+        // اعلان‌های جریان بازدید کارشناس (سند BACKEND_API پنل کارشناس)
+        public const string NotificationExpertVisitScheduled = "expert_visit_scheduled";   // «زمان بازدید ثبت شد»
+        public const string NotificationExpertVisitRescheduled = "expert_visit_rescheduled"; // «تغییر زمان بازدید»
+
         // اجباری — نبود مقدار یعنی seed اجرا نشده؛ خطا برمی‌گردد
         public static async Task<Result<LookupId>> GetByCodeAsync(
             IApplicationDbContext context, string domain, string code, CancellationToken ct)

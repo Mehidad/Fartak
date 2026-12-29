@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Text.Json;
+using FluentValidation;
 
 namespace Fartak.API.Framework
 {
@@ -21,6 +22,26 @@ namespace Fartak.API.Framework
             try
             {
                 await _next(context);
+            }
+            // خطاهای اعتبارسنجی FluentValidation — ۴۰۰ با بدنهٔ { code, message, details }
+            // هم‌شکل خطاهای دامنه (Result.Failure) تا فرانت یک‌شکل بخواند
+            catch (ValidationException ex)
+            {
+                context.Response.ContentType = "application/json";
+                context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+
+                var messages = ex.Errors
+                    .Select(e => e.ErrorMessage)
+                    .Where(m => !string.IsNullOrWhiteSpace(m))
+                    .ToList();
+
+                var validationResponse = JsonSerializer.Serialize(new
+                {
+                    code = "Validation.Failed",
+                    message = messages.FirstOrDefault() ?? "ورودی ارسالی معتبر نیست.",
+                    details = new { errors = messages }
+                });
+                await context.Response.WriteAsync(validationResponse);
             }
             catch (Exception ex)
             {

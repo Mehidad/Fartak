@@ -135,5 +135,53 @@ namespace Fartak.Application.SupplyRequests.Queries.DTO
         string? LandAddress,
         IReadOnlyList<string> NeedTitles,
         DateTime CreatedAtUtc,
-        DateTime? AssignedAtUtc);
+        DateTime? AssignedAtUtc,
+        // کارت «بازدید بعدی» داشبورد — بدون یک درخواست اضافه (سند BACKEND_API، بخش ۵)
+        DateTime? NextVisitAtUtc);
+
+    // ---------- جزئیات کامل پروندهٔ کارشناس (سند BACKEND_API، بخش ۱) ----------
+
+    public sealed record ExpertSupplyRequestDetailDto(
+        long Id,
+        string TrackingCode,
+        long StatusLookupId,
+        string? StatusCode,
+        string? StatusTitle,
+        string? FarmerFullName,
+        string? FarmerMobile,
+        decimal? TotalAreaHectares,
+        decimal? WheatAreaHectares,
+        string? LandAddress,
+        IReadOnlyList<string> NeedTitles,
+        DateTime CreatedAtUtc,
+        DateTime? AssignedAtUtc,
+        DateTime? NextVisitAtUtc,
+        // فیلدهای تازهٔ سند BACKEND_API
+        string? FarmerNationalId,
+        string? FarmTitle,
+        string? CropTitle,
+        DateTime? PlantedAtUtc,
+        decimal? Latitude,
+        decimal? Longitude,
+        IReadOnlyList<string> PhotoUrls,
+        IReadOnlyList<ExpertRequestVisitDto> Visits);
+
+    public sealed record ExpertRequestVisitDto(
+        long Id,
+        string VisitKind,
+        string? GrowthStageCode,
+        string? GrowthStageTitle,
+        string? StatusNotes,
+        IReadOnlyList<string> VisitNeedKeys,
+        string? ReviewNotes,
+        IReadOnlyList<ExpertVisitChecklistItemResultDto> ChecklistItems,
+        string? ChecklistNotes,
+        DateTime ScheduledAtUtc,
+        DateTime VisitedAtUtc,
+        IReadOnlyList<string> PhotoUrls);
+
+    public sealed record ExpertVisitChecklistItemResultDto(
+        string Key,
+        bool Checked,
+        string? ConditionCode);
 }
